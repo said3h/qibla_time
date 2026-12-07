@@ -1,6 +1,8 @@
 import '../../../../core/services/logger_service.dart';
 import '../../domain/entities/cached_prayer_schedule.dart';
 import '../../domain/entities/prayer_location.dart';
+import '../../domain/entities/prayer_schedule.dart';
+import '../../domain/entities/prayer_settings.dart';
 import '../../domain/entities/resolved_prayer_schedule.dart';
 import '../../domain/repositories/prayer_times_repository.dart';
 import '../../domain/usecases/find_invalid_prayer_cache_entries.dart';
@@ -111,7 +113,7 @@ class PrayerTimesRepositoryImpl implements PrayerTimesRepository {
     if (source == PrayerScheduleSource.cache && cachedSchedule != null) {
       if (syncWidget) {
         try {
-          await _widgetDataSource.sync(cachedSchedule.schedule);
+          await _syncWidget(cachedSchedule.schedule, location, settings);
         } catch (e, stackTrace) {
           AppLogger.error(
             'Failed to sync prayer widget from cached schedule',
@@ -148,7 +150,7 @@ class PrayerTimesRepositoryImpl implements PrayerTimesRepository {
     }
     if (syncWidget) {
       try {
-        await _widgetDataSource.sync(calculated);
+        await _syncWidget(calculated, location, settings);
       } catch (e, stackTrace) {
         AppLogger.error(
           'Failed to sync prayer widget from calculated schedule',
@@ -163,6 +165,29 @@ class PrayerTimesRepositoryImpl implements PrayerTimesRepository {
       schedule: calculated,
       fromCache: false,
     );
+  }
+
+  Future<void> _syncWidget(
+    PrayerSchedule schedule,
+    PrayerLocation location,
+    PrayerSettings settings,
+  ) async {
+    if (!_widgetDataSource.needsUpcomingSchedules) {
+      await _widgetDataSource.sync(schedule);
+      return;
+    }
+    const daysAhead = 6;
+    final date = schedule.date;
+    // Use calendar days rather than adding 24h across DST boundaries.
+    final upcoming = List.generate(daysAhead, (index) {
+      final day = DateTime(date.year, date.month, date.day + index + 1);
+      return _calculationDataSource.calculate(
+        location: location,
+        settings: settings,
+        now: day,
+      );
+    });
+    await _widgetDataSource.sync(schedule, upcoming: upcoming);
   }
 
   @override
