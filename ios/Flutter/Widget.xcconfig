@@ -1,0 +1,4 @@
+// Use the same version and build number as Runner without inheriting its Pods.
+#include "Generated.xcconfig"
+MARKETING_VERSION = $(FLUTTER_BUILD_NAME)
+CURRENT_PROJECT_VERSION = $(FLUTTER_BUILD_NUMBER)

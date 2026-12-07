@@ -5,6 +5,5 @@ import WidgetKit
 struct QiblaTimeWidgetBundle: WidgetBundle {
     var body: some Widget {
         QiblaTimeWidget()
-        QiblaTimeLockScreenWidget()
     }
 }

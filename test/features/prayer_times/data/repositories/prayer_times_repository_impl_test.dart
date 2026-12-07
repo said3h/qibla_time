@@ -30,11 +30,18 @@ class _Location extends PrayerLocationDataSource {
 
 class _Widget extends PrayerWidgetDataSource {
   bool fail = false;
+  @override
+  bool needsUpcomingSchedules = false;
   int calls = 0;
+  List<PrayerSchedule> futureSchedules = [];
 
   @override
-  Future<void> sync(PrayerSchedule schedule) async {
+  Future<void> sync(
+    PrayerSchedule schedule, {
+    Iterable<PrayerSchedule> upcoming = const [],
+  }) async {
     calls++;
+    futureSchedules = upcoming.toList();
     if (fail) throw StateError('Widget unavailable');
   }
 }
@@ -115,6 +122,24 @@ void main() {
     final result = (await repository.getScheduleForDate(DateTime(2026, 4, 5)))!;
     expect(result.fromCache, isFalse);
     expect(box.get(key), 'legacy entry without settings');
+  });
+
+  test('generates six future days only when the widget needs a timeline',
+      () async {
+    final today = (await repository.getCurrentSchedule())!.schedule.date;
+    expect(widget.futureSchedules, isEmpty);
+
+    widget.needsUpcomingSchedules = true;
+    final cached = (await repository.getCurrentSchedule())!;
+    expect(cached.fromCache, isTrue);
+    expect(widget.futureSchedules, hasLength(6));
+    expect(widget.futureSchedules.first.date,
+        DateTime(today.year, today.month, today.day + 1));
+    expect(widget.futureSchedules.last.date,
+        DateTime(today.year, today.month, today.day + 6));
+
+    await repository.getScheduleForDate(DateTime(2026, 4, 5));
+    expect(widget.calls, 2);
   });
 
   test('widget failure preserves both calculated and cached schedules',
