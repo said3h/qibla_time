@@ -55,6 +55,7 @@ class _HadithDetailScreenState extends ConsumerState<HadithDetailScreen> {
     final l10n = context.l10n;
     final isArabicOnly = Localizations.localeOf(context).languageCode == 'ar';
     final hasTranslation = hadith.translation.trim().isNotEmpty;
+    final hadeethEncVersion = hadith.hadeethEncVersion;
 
     return Scaffold(
       backgroundColor: tokens.bgPage,
@@ -120,7 +121,22 @@ class _HadithDetailScreenState extends ConsumerState<HadithDetailScreen> {
               tokens: tokens,
               title: l10n.hadithDetailTranslation,
               icon: Icons.translate,
-              child: _buildTranslationText(tokens, hadith.translation),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildTranslationText(tokens, hadith.translation),
+                  if (hadeethEncVersion != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      l10n.hadithDetailHadeethEncCredit(hadeethEncVersion),
+                      style: GoogleFonts.dmSans(
+                        color: tokens.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
             const SizedBox(height: 16),
           ],

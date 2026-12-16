@@ -1907,6 +1907,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get hadithDetailCopyText => 'Копировать текст';
 
   @override
+  String hadithDetailHadeethEncCredit(String version) {
+    return 'Источник: HadeethEnc.com · Версия: $version';
+  }
+
+  @override
   String hadithDetailGrade(Object grade) {
     return 'Оценка: $grade';
   }
@@ -2843,6 +2848,34 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get focusModeHoldToExit => 'Удерживайте, чтобы выйти';
+
+  @override
+  String get focusSensorCheckTitle => 'Проверить датчик ракаатов';
+
+  @override
+  String get focusSensorCheckClear => 'Уберите руку от верхней части экрана.';
+
+  @override
+  String get focusSensorCheckCover =>
+      'Поднесите руку к верхней части экрана, не касаясь его.';
+
+  @override
+  String get focusSensorCheckUncover => 'Движение обнаружено. Уберите руку.';
+
+  @override
+  String get focusSensorCheckDone =>
+      'Датчик сработал дважды. Можно закрыть проверку.';
+
+  @override
+  String get focusSensorCheckUnavailable =>
+      'Датчик недоступен. Устройство не смогло запустить обнаружение.';
+
+  @override
+  String get focusSensorCheckNote =>
+      'Это только проверка. Она не влияет на счётчик намаза.';
+
+  @override
+  String get focusSensorCheckClose => 'Закрыть проверку';
 
   @override
   String get focusModePlacementGuideLink => 'Показать, как разместить телефон';

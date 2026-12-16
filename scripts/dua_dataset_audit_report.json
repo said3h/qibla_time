@@ -1,0 +1,163 @@
+{
+  "sha256": "e2644e406d92c023bdbf0040882ab2c585077a1e82109c6a77079d7f05ff5f4c",
+  "total": 200,
+  "categories": {
+    "morning": 20,
+    "night": 6,
+    "sleep": 4,
+    "Sueño": 1,
+    "travel": 12,
+    "food": 9,
+    "Comida": 1,
+    "sickness": 6,
+    "protection": 8,
+    "repentance": 4,
+    "mosque": 4,
+    "Mezquita": 1,
+    "rain": 4,
+    "stress": 15,
+    "gratitude": 6,
+    "after_prayer": 46,
+    "wudu": 3,
+    "hajj": 4,
+    "parents": 4,
+    "zikr": 13,
+    "waking_up": 2,
+    "clothing": 3,
+    "home": 3,
+    "witr": 1,
+    "funeral_grief": 2,
+    "weather_nature": 4,
+    "fasting": 2,
+    "social_manners": 8,
+    "marriage_family": 2,
+    "gatherings": 2
+  },
+  "duplicateIds": [],
+  "exactArabic": [
+    [
+      "morning_3",
+      "protection_1"
+    ],
+    [
+      "night_4",
+      "repentance_4"
+    ],
+    [
+      "food_3",
+      "after_prayer_3"
+    ],
+    [
+      "repentance_1",
+      "hisn_morning_evening_80"
+    ],
+    [
+      "hisn_after_salam_71",
+      "hisn_morning_evening_76"
+    ]
+  ],
+  "normalizedArabic": [
+    [
+      "morning_3",
+      "protection_1"
+    ],
+    [
+      "night_4",
+      "repentance_4"
+    ],
+    [
+      "food_3",
+      "after_prayer_3"
+    ],
+    [
+      "repentance_1",
+      "hisn_morning_evening_80"
+    ],
+    [
+      "hisn_after_salam_71",
+      "hisn_morning_evening_76"
+    ]
+  ],
+  "equivalentEnglishCandidates": [
+    [
+      "morning_3",
+      "protection_1"
+    ],
+    [
+      "night_4",
+      "repentance_4"
+    ],
+    [
+      "food_3",
+      "after_prayer_3"
+    ],
+    [
+      "after_prayer_4",
+      "zikr_3"
+    ]
+  ],
+  "copiesOfEnglish": {
+    "es": {
+      "title": [
+        "repentance_3"
+      ],
+      "translation": []
+    },
+    "fr": {
+      "title": [],
+      "translation": []
+    },
+    "de": {
+      "title": [],
+      "translation": []
+    },
+    "id": {
+      "title": [
+        "repentance_3",
+        "after_prayer_2",
+        "after_prayer_3",
+        "zikr_8"
+      ],
+      "translation": []
+    },
+    "it": {
+      "title": [
+        "zikr_7"
+      ],
+      "translation": []
+    },
+    "nl": {
+      "title": [],
+      "translation": []
+    },
+    "pt": {
+      "title": [
+        "repentance_3",
+        "zikr_7"
+      ],
+      "translation": []
+    },
+    "ru": {
+      "title": [],
+      "translation": []
+    },
+    "tr": {
+      "title": [],
+      "translation": []
+    }
+  },
+  "missing": [],
+  "inconsistent": [],
+  "editorialCandidates": [
+    {
+      "id": "sickness_5",
+      "field": "en.translation",
+      "text": "In the name of Allah I recite this ruqyah for you against everything that harms you, against the evil of every soul or envious eye. May Allah heal you. In the name of Allah I recite this ruqyah for you."
+    },
+    {
+      "id": "hisn_fasting_184",
+      "field": "en.translation",
+      "text": "With you, those who are fasting have broken their fast, you have fed those who are righteous, and the angels recite their prayers upon you."
+    }
+  ]
+}

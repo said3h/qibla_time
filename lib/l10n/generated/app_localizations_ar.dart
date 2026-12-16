@@ -1851,6 +1851,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get hadithDetailCopyText => 'نسخ النص';
 
   @override
+  String hadithDetailHadeethEncCredit(String version) {
+    return 'المصدر: HadeethEnc.com · الإصدار: $version';
+  }
+
+  @override
   String hadithDetailGrade(Object grade) {
     return 'الدرجة: $grade';
   }
@@ -2763,6 +2768,33 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get focusModeHoldToExit => 'اضغط مطولًا للخروج';
+
+  @override
+  String get focusSensorCheckTitle => 'اختبار مستشعر الركعات';
+
+  @override
+  String get focusSensorCheckClear => 'أبعد يدك واترك أعلى الشاشة مكشوفاً.';
+
+  @override
+  String get focusSensorCheckCover => 'قرّب يدك من أعلى الشاشة دون لمسها.';
+
+  @override
+  String get focusSensorCheckUncover => 'تم الكشف. أبعد يدك.';
+
+  @override
+  String get focusSensorCheckDone =>
+      'استجاب المستشعر مرتين. يمكنك إغلاق الاختبار.';
+
+  @override
+  String get focusSensorCheckUnavailable =>
+      'المستشعر غير متاح. لم يتمكّن هذا الجهاز من بدء الكشف.';
+
+  @override
+  String get focusSensorCheckNote =>
+      'هذا اختبار فقط ولا يضيف شيئاً إلى عداد الصلاة.';
+
+  @override
+  String get focusSensorCheckClose => 'إغلاق الاختبار';
 
   @override
   String get focusModePlacementGuideLink => 'عرض دليل وضع الهاتف';

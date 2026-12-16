@@ -1910,6 +1910,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get hadithDetailCopyText => 'Copia testo';
 
   @override
+  String hadithDetailHadeethEncCredit(String version) {
+    return 'Fonte: HadeethEnc.com · Versione: $version';
+  }
+
+  @override
   String hadithDetailGrade(Object grade) {
     return 'Grado: $grade';
   }
@@ -2846,6 +2851,35 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get focusModeHoldToExit => 'Tieni premuto per uscire';
+
+  @override
+  String get focusSensorCheckTitle => 'Prova il sensore delle rak’a';
+
+  @override
+  String get focusSensorCheckClear =>
+      'Allontana la mano e lascia libero il bordo superiore dello schermo.';
+
+  @override
+  String get focusSensorCheckCover =>
+      'Avvicina la mano al bordo superiore dello schermo senza toccarlo.';
+
+  @override
+  String get focusSensorCheckUncover => 'Rilevato. Allontana la mano.';
+
+  @override
+  String get focusSensorCheckDone =>
+      'Il sensore ha risposto due volte. Puoi chiudere la prova.';
+
+  @override
+  String get focusSensorCheckUnavailable =>
+      'Sensore non disponibile. Il dispositivo non ha avviato il rilevamento.';
+
+  @override
+  String get focusSensorCheckNote =>
+      'È solo una prova. Non incide sul conteggio della preghiera.';
+
+  @override
+  String get focusSensorCheckClose => 'Chiudi la prova';
 
   @override
   String get focusModePlacementGuideLink => 'Vedi guida al posizionamento';

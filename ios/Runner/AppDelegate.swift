@@ -45,7 +45,7 @@ final class QiblaProximityStreamHandler: NSObject, FlutterStreamHandler {
 }
 
 @main
-@objc class AppDelegate: FlutterAppDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private let proximityStreamHandler = QiblaProximityStreamHandler()
 
   override func application(
@@ -59,9 +59,14 @@ final class QiblaProximityStreamHandler: NSObject, FlutterStreamHandler {
       print("Failed to configure AVAudioSession for Quran playback: \(error)")
     }
 
-    GeneratedPluginRegistrant.register(with: self)
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
 
-    if let proximityRegistrar = registrar(forPlugin: "QiblaProximityChannel") {
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    let registry = engineBridge.pluginRegistry
+    GeneratedPluginRegistrant.register(with: registry)
+
+    if let proximityRegistrar = registry.registrar(forPlugin: "QiblaProximityChannel") {
       let proximityChannel = FlutterEventChannel(
         name: "com.qiblatime/proximity",
         binaryMessenger: proximityRegistrar.messenger()
@@ -69,19 +74,17 @@ final class QiblaProximityStreamHandler: NSObject, FlutterStreamHandler {
       proximityChannel.setStreamHandler(proximityStreamHandler)
     }
 
-    configureGalleryChannel()
-    configureVideoExportChannel()
-
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    configureGalleryChannel(registry: registry)
+    configureVideoExportChannel(registry: registry)
   }
 
-  private func configureVideoExportChannel() {
-    guard let registrar = registrar(forPlugin: "QiblaVideoExportChannel") else { return }
+  private func configureVideoExportChannel(registry: FlutterPluginRegistry) {
+    guard let registrar = registry.registrar(forPlugin: "QiblaVideoExportChannel") else { return }
     VideoExportChannel.register(with: registrar)
   }
 
-  private func configureGalleryChannel() {
-    guard let galleryRegistrar = registrar(forPlugin: "QiblaGalleryChannel") else {
+  private func configureGalleryChannel(registry: FlutterPluginRegistry) {
+    guard let galleryRegistrar = registry.registrar(forPlugin: "QiblaGalleryChannel") else {
       return
     }
 

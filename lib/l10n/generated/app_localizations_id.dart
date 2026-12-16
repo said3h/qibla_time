@@ -1899,6 +1899,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get hadithDetailCopyText => 'Salin teks';
 
   @override
+  String hadithDetailHadeethEncCredit(String version) {
+    return 'Sumber: HadeethEnc.com · Versi: $version';
+  }
+
+  @override
   String hadithDetailGrade(Object grade) {
     return 'Grade: $grade';
   }
@@ -2828,6 +2833,35 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get focusModeHoldToExit => 'Tahan untuk keluar';
+
+  @override
+  String get focusSensorCheckTitle => 'Uji sensor rakaat';
+
+  @override
+  String get focusSensorCheckClear =>
+      'Jauhkan tangan dan biarkan bagian atas layar terbuka.';
+
+  @override
+  String get focusSensorCheckCover =>
+      'Dekatkan tangan ke bagian atas layar tanpa menyentuhnya.';
+
+  @override
+  String get focusSensorCheckUncover => 'Terdeteksi. Jauhkan tangan.';
+
+  @override
+  String get focusSensorCheckDone =>
+      'Sensor merespons dua kali. Kamu bisa menutup uji coba.';
+
+  @override
+  String get focusSensorCheckUnavailable =>
+      'Sensor tidak tersedia. Perangkat ini tidak dapat memulai deteksi.';
+
+  @override
+  String get focusSensorCheckNote =>
+      'Ini hanya uji coba. Tidak menambah hitungan salat.';
+
+  @override
+  String get focusSensorCheckClose => 'Tutup uji coba';
 
   @override
   String get focusModePlacementGuideLink => 'Lihat panduan posisi';

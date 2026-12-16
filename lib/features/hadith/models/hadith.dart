@@ -7,6 +7,7 @@ class Hadith {
   final String reference;
   final String category;
   final String grade;
+  final String? hadeethEncVersion;
 
   const Hadith({
     required this.id,
@@ -15,14 +16,16 @@ class Hadith {
     required this.reference,
     required this.category,
     required this.grade,
+    this.hadeethEncVersion,
   });
 
   factory Hadith.fromJson(Map<String, dynamic> json) {
-    final translation = HadithTranslation.extractTranslationText(json);
+    final translation = HadithTranslation.fromJson(json);
     return Hadith(
       id: (json['id'] as num).toInt(),
       arabic: json['arabic'] as String? ?? '',
-      translation: isInvalidTranslationText(translation) ? '' : translation,
+      translation: translation.translation,
+      hadeethEncVersion: translation.hadeethEncVersion,
       reference: json['reference'] as String? ?? '',
       category: json['category'] as String? ?? '',
       grade: json['grade'] as String? ?? '',
@@ -35,6 +38,8 @@ class Hadith {
       id: id,
       arabic: arabic,
       translation: newTranslation,
+      hadeethEncVersion:
+          newTranslation == translation ? hadeethEncVersion : null,
       reference: reference,
       category: category,
       grade: grade,
@@ -115,6 +120,7 @@ class HadithMultilenguaje {
       id: id,
       arabic: translation.arabic,
       translation: translation.translation,
+      hadeethEncVersion: translation.hadeethEncVersion,
       reference: translation.reference,
       category: translation.category,
       grade: translation.grade,
@@ -162,6 +168,7 @@ class HadithMultilenguaje {
       id: id,
       arabic: translation.arabic,
       translation: translation.translation,
+      hadeethEncVersion: translation.hadeethEncVersion,
       reference: translation.reference,
       category: translation.category,
       grade: translation.grade,
@@ -329,6 +336,7 @@ class HadithTranslation {
   final String category;
   final String reference;
   final String grade;
+  final String? hadeethEncVersion;
 
   const HadithTranslation({
     required this.arabic,
@@ -336,13 +344,24 @@ class HadithTranslation {
     required this.category,
     required this.reference,
     required this.grade,
+    this.hadeethEncVersion,
   });
 
   factory HadithTranslation.fromJson(Map<String, dynamic> json) {
     final translation = extractTranslationText(json);
+    final validText = isInvalidTranslationText(translation) ? '' : translation;
+    final provider = json['source']?.toString().trim().toLowerCase();
+    final sourceVersion = json['source_version']?.toString().trim();
+    final hadeethEncVersion = validText.isNotEmpty &&
+            provider == 'hadeethenc' &&
+            sourceVersion != null &&
+            sourceVersion.isNotEmpty
+        ? sourceVersion
+        : null;
     return HadithTranslation(
       arabic: json['arabic'] as String? ?? '',
-      translation: isInvalidTranslationText(translation) ? '' : translation,
+      translation: validText,
+      hadeethEncVersion: hadeethEncVersion,
       category: json['category'] as String? ?? '',
       reference: json['reference'] as String? ?? '',
       grade: json['grade'] as String? ?? '',

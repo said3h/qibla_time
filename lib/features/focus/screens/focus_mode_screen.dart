@@ -25,13 +25,14 @@ class FocusModeScreen extends ConsumerStatefulWidget {
 class _FocusModeScreenState extends ConsumerState<FocusModeScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _exitController;
+  late final FocusNotifier _focusNotifier;
   bool _isExiting = false;
   bool _allowExit = false;
 
   @override
   void initState() {
     super.initState();
-    unawaited(ref.read(focusProvider.notifier).activate());
+    _focusNotifier = ref.read(focusProvider.notifier);
 
     _exitController = AnimationController(
       vsync: this,
@@ -43,6 +44,8 @@ class _FocusModeScreenState extends ConsumerState<FocusModeScreen>
       });
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(_focusNotifier.activate());
       unawaited(_showPlacementGuideOnFirstOpen());
     });
   }
@@ -50,12 +53,14 @@ class _FocusModeScreenState extends ConsumerState<FocusModeScreen>
   @override
   void dispose() {
     _exitController.dispose();
-    ref.read(focusProvider.notifier).deactivate();
+    scheduleMicrotask(() {
+      if (_focusNotifier.mounted) unawaited(_focusNotifier.deactivate());
+    });
     super.dispose();
   }
 
   void _closeRakaha() {
-    ref.read(focusProvider.notifier).deactivate();
+    unawaited(_focusNotifier.deactivate());
     setState(() => _allowExit = true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_allowExit) {
@@ -96,7 +101,7 @@ class _FocusModeScreenState extends ConsumerState<FocusModeScreen>
     if (!mounted) return;
     final l10n = context.l10n;
 
-    await showModalBottomSheet<void>(
+    final trySensor = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -164,6 +169,23 @@ class _FocusModeScreenState extends ConsumerState<FocusModeScreen>
                         ),
                       ),
                       const SizedBox(height: 20),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          if (markSeenOnUnderstood) {
+                            final prefs = await SharedPreferences.getInstance();
+                            await prefs.setBool(
+                                _kRakahPlacementGuideSeenKey, true);
+                          }
+                          if (sheetContext.mounted) {
+                            Navigator.of(sheetContext).pop(true);
+                          }
+                        },
+                        icon: const Icon(Icons.sensors),
+                        style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.amber),
+                        label: Text(l10n.focusSensorCheckTitle),
+                      ),
+                      const SizedBox(height: 8),
                       FilledButton(
                         style: FilledButton.styleFrom(
                           backgroundColor: Colors.amber,
@@ -202,6 +224,22 @@ class _FocusModeScreenState extends ConsumerState<FocusModeScreen>
         );
       },
     );
+    if (trySensor == true && mounted) await _showSensorCheck();
+  }
+
+  Future<void> _showSensorCheck() async {
+    final notifier = ref.read(focusProvider.notifier);
+    if (!notifier.startSensorCheck()) return;
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: const Color(0xFF0D1726),
+        builder: (_) => const FocusSensorCheckSheet(),
+      );
+    } finally {
+      if (mounted) notifier.finishSensorCheck();
+    }
   }
 
   @override
@@ -402,6 +440,90 @@ class _FocusModeScreenState extends ConsumerState<FocusModeScreen>
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class FocusSensorCheckSheet extends ConsumerWidget {
+  const FocusSensorCheckSheet({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final focus = ref.watch(focusProvider);
+    final check = focus.sensorCheck;
+    final l10n = context.l10n;
+    final isDone =
+        focus.sensorAvailable && check.phase == FocusSensorCheckPhase.complete;
+
+    final String instructions;
+    if (!focus.sensorAvailable) {
+      instructions = l10n.focusSensorCheckUnavailable;
+    } else {
+      instructions = switch (check.phase) {
+        FocusSensorCheckPhase.waitingForClear => l10n.focusSensorCheckClear,
+        FocusSensorCheckPhase.ready => l10n.focusSensorCheckCover,
+        FocusSensorCheckPhase.detected => l10n.focusSensorCheckUncover,
+        FocusSensorCheckPhase.complete => l10n.focusSensorCheckDone,
+      };
+    }
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Icon(
+              isDone ? Icons.check_circle_outline : Icons.sensors,
+              size: 38,
+              color: isDone ? Colors.tealAccent : Colors.amber,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              l10n.focusSensorCheckTitle,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.amber,
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                instructions,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white, fontSize: 16),
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (focus.sensorAvailable)
+              Text(
+                '${check.cycles} / 2',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.amber, fontSize: 26),
+              ),
+            const SizedBox(height: 10),
+            Text(
+              l10n.focusSensorCheckNote,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white70),
+            ),
+            const SizedBox(height: 22),
+            FilledButton(
+              key: const ValueKey('focus-sensor-check-close'),
+              onPressed: () => Navigator.of(context).pop(),
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.amber,
+                foregroundColor: Colors.black,
+              ),
+              child: Text(l10n.focusSensorCheckClose),
+            ),
+          ],
         ),
       ),
     );

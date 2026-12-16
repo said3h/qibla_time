@@ -1882,6 +1882,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get hadithDetailCopyText => 'Metni kopyala';
 
   @override
+  String hadithDetailHadeethEncCredit(String version) {
+    return 'Kaynak: HadeethEnc.com · Sürüm: $version';
+  }
+
+  @override
   String hadithDetailGrade(Object grade) {
     return 'Sınıf: $grade';
   }
@@ -2808,6 +2813,35 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get focusModeHoldToExit => 'Çıkmak için basılı tutun';
+
+  @override
+  String get focusSensorCheckTitle => 'Rekât sensörünü test et';
+
+  @override
+  String get focusSensorCheckClear =>
+      'Elini çek ve ekranın üst kısmını açık bırak.';
+
+  @override
+  String get focusSensorCheckCover =>
+      'Ekranın üst kısmına dokunmadan elini yaklaştır.';
+
+  @override
+  String get focusSensorCheckUncover => 'Algılandı. Elini çek.';
+
+  @override
+  String get focusSensorCheckDone =>
+      'Sensör iki kez yanıt verdi. Testi kapatabilirsin.';
+
+  @override
+  String get focusSensorCheckUnavailable =>
+      'Sensör kullanılamıyor. Bu cihaz algılamayı başlatamadı.';
+
+  @override
+  String get focusSensorCheckNote =>
+      'Bu sadece bir testtir. Namaz sayacına eklenmez.';
+
+  @override
+  String get focusSensorCheckClose => 'Testi kapat';
 
   @override
   String get focusModePlacementGuideLink => 'Yerleştirme rehberini gör';
