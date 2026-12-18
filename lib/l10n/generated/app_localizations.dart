@@ -3411,6 +3411,12 @@ abstract class AppLocalizations {
   /// **'Copiar texto'**
   String get hadithDetailCopyText;
 
+  /// Attribution below a HadeethEnc translation; version is the edition of the text actually shown.
+  ///
+  /// In es, this message translates to:
+  /// **'Fuente: HadeethEnc.com · Versión: {version}'**
+  String hadithDetailHadeethEncCredit(String version);
+
   /// No description provided for @hadithDetailGrade.
   ///
   /// In es, this message translates to:
@@ -4971,6 +4977,54 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Mantén pulsado para salir'**
   String get focusModeHoldToExit;
+
+  /// No description provided for @focusSensorCheckTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Probar sensor de rak’ah'**
+  String get focusSensorCheckTitle;
+
+  /// No description provided for @focusSensorCheckClear.
+  ///
+  /// In es, this message translates to:
+  /// **'Aparta la mano y deja libre la parte superior de la pantalla.'**
+  String get focusSensorCheckClear;
+
+  /// No description provided for @focusSensorCheckCover.
+  ///
+  /// In es, this message translates to:
+  /// **'Acerca la mano a la parte superior de la pantalla sin tocarla.'**
+  String get focusSensorCheckCover;
+
+  /// No description provided for @focusSensorCheckUncover.
+  ///
+  /// In es, this message translates to:
+  /// **'Detectado. Retira la mano.'**
+  String get focusSensorCheckUncover;
+
+  /// No description provided for @focusSensorCheckDone.
+  ///
+  /// In es, this message translates to:
+  /// **'El sensor respondió dos veces. Ya puedes cerrar la prueba.'**
+  String get focusSensorCheckDone;
+
+  /// No description provided for @focusSensorCheckUnavailable.
+  ///
+  /// In es, this message translates to:
+  /// **'El sensor no está disponible. Este dispositivo no ha podido iniciar la detección.'**
+  String get focusSensorCheckUnavailable;
+
+  /// No description provided for @focusSensorCheckNote.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo es una prueba. No suma al contador de la oración.'**
+  String get focusSensorCheckNote;
+
+  /// No description provided for @focusSensorCheckClose.
+  ///
+  /// In es, this message translates to:
+  /// **'Cerrar prueba'**
+  String get focusSensorCheckClose;
 
   /// No description provided for @focusModePlacementGuideLink.
   ///
