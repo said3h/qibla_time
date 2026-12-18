@@ -30,7 +30,7 @@ class NearbyNavigationService {
     final lng = place.longitude.toStringAsFixed(6);
     return <Uri>[
       if (defaultTargetPlatform == TargetPlatform.iOS)
-        Uri.parse('http://maps.apple.com/?daddr=$lat,$lng&q=$label'),
+        Uri.parse('https://maps.apple.com/?daddr=$lat,$lng&q=$label'),
       Uri.parse('geo:$lat,$lng?q=$lat,$lng($label)'),
       Uri.parse(
         'https://www.google.com/maps/dir/?api=1&destination=$lat,$lng',
