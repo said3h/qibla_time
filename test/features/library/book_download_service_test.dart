@@ -26,11 +26,42 @@ const book = IslamHouseBook(
 );
 final pdf = utf8.encode('%PDF-1.7\nTest fixture\n%%EOF\n');
 
+IslamHouseBook bookWithUrls({String downloadUrl = '', String readUrl = ''}) =>
+    IslamHouseBook(
+      id: 1,
+      title: 'Test',
+      titleArabic: '',
+      description: '',
+      author: '',
+      category: '',
+      language: 'en',
+      downloadUrl: downloadUrl,
+      readUrl: readUrl,
+      coverUrl: '',
+      format: 'PDF',
+      size: '',
+      pages: 1,
+      rating: 0,
+      downloads: 0,
+    );
+
 class StreamClient extends http.BaseClient {
   StreamClient(this.respond);
   final Future<http.StreamedResponse> Function() respond;
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) => respond();
+}
+
+/// Answers with a queued list of responses and records every requested URL.
+class RecordingClient extends http.BaseClient {
+  RecordingClient(this.responses);
+  final List<http.StreamedResponse> responses;
+  final List<Uri> requested = [];
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    requested.add(request.url);
+    return responses.removeAt(0);
+  }
 }
 
 class LocalDownloads extends BookDownloadService {
@@ -152,5 +183,107 @@ void main() {
     await expectLater(
         downloads.downloadBook(book), throwsA(isA<TimeoutException>()));
     expect(await target.readAsBytes(), pdf);
+  });
+
+  group('download URL scheme', () {
+    test('accepts an https download URL', () async {
+      final downloads = service(Stream.value(pdf), length: pdf.length);
+      final file = await downloads.downloadBook(
+        bookWithUrls(downloadUrl: 'https://example.com/book.pdf'),
+      );
+      expect(file.path, target.path);
+      expect(await target.readAsBytes(), pdf);
+    });
+
+    test('accepts an https read URL used as fallback', () async {
+      final downloads = service(Stream.value(pdf), length: pdf.length);
+      final file = await downloads.downloadBook(
+        bookWithUrls(readUrl: 'https://example.com/read.pdf'),
+      );
+      expect(file.path, target.path);
+      expect(await target.readAsBytes(), pdf);
+    });
+
+    test('rejects an http download URL', () async {
+      final downloads = service(Stream.value(pdf), length: pdf.length);
+      await expectLater(
+        downloads.downloadBook(
+            bookWithUrls(downloadUrl: 'http://example.com/book.pdf')),
+        throwsA(isA<Exception>()),
+      );
+      expect(await target.exists(), false);
+    });
+
+    test('rejects an http read URL used as fallback', () async {
+      final downloads = service(Stream.value(pdf), length: pdf.length);
+      await expectLater(
+        downloads.downloadBook(
+            bookWithUrls(readUrl: 'http://example.com/read.pdf')),
+        throwsA(isA<Exception>()),
+      );
+      expect(await target.exists(), false);
+    });
+
+    for (final url in [
+      'example.com/book.pdf',
+      '//example.com/book.pdf',
+      'ftp://example.com/book.pdf',
+      'file:///tmp/book.pdf',
+      'https://',
+      'not a url',
+    ]) {
+      test('rejects a download URL without a valid https scheme: $url',
+          () async {
+        final downloads = service(Stream.value(pdf), length: pdf.length);
+        await expectLater(
+          downloads.downloadBook(bookWithUrls(downloadUrl: url)),
+          throwsA(isA<Exception>()),
+        );
+        expect(await target.exists(), false);
+      });
+    }
+  });
+
+  group('redirects', () {
+    test('refuses to follow a redirect that downgrades to http', () async {
+      final client = RecordingClient([
+        http.StreamedResponse(
+          const Stream.empty(),
+          302,
+          headers: {'location': 'http://insecure.example.com/book.pdf'},
+        ),
+      ]);
+      final downloads = LocalDownloads(target.path, client);
+
+      await expectLater(
+        downloads.downloadBook(
+            bookWithUrls(downloadUrl: 'https://example.com/book.pdf')),
+        throwsA(isA<HttpException>()),
+      );
+      // The insecure hop must never be requested.
+      expect(client.requested, [Uri.parse('https://example.com/book.pdf')]);
+      expect(await target.exists(), false);
+    });
+
+    test('follows a redirect that stays on https', () async {
+      final client = RecordingClient([
+        http.StreamedResponse(
+          const Stream.empty(),
+          302,
+          headers: {'location': 'https://cdn.example.com/book.pdf'},
+        ),
+        http.StreamedResponse(Stream.value(pdf), 200, contentLength: pdf.length),
+      ]);
+      final downloads = LocalDownloads(target.path, client);
+
+      final file = await downloads.downloadBook(
+          bookWithUrls(downloadUrl: 'https://example.com/book.pdf'));
+      expect(file.path, target.path);
+      expect(await target.readAsBytes(), pdf);
+      expect(client.requested, [
+        Uri.parse('https://example.com/book.pdf'),
+        Uri.parse('https://cdn.example.com/book.pdf'),
+      ]);
+    });
   });
 }

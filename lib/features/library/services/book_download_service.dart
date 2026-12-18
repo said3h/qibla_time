@@ -13,6 +13,9 @@ class BookDownloadService {
     this.timeout = const Duration(seconds: 30),
   }) : _client = client ?? http.Client();
 
+  /// Maximum number of redirects followed while downloading a book.
+  static const int _maxRedirects = 5;
+
   final http.Client _client;
   final Duration timeout;
 
@@ -27,13 +30,12 @@ class BookDownloadService {
 
     final uri = Uri.tryParse(downloadUrl);
     if (uri == null ||
-        !const {'http', 'https'}.contains(uri.scheme) ||
+        uri.scheme != 'https' ||
         uri.host.isEmpty) {
       throw Exception('Invalid download URL');
     }
 
-    final request = http.Request('GET', uri);
-    final response = await _client.send(request).timeout(timeout);
+    final response = await _sendOverHttps(uri);
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw HttpException(
         'Failed to download file (${response.statusCode})',
@@ -81,6 +83,47 @@ class BookDownloadService {
       }
     }
   }
+
+  /// Sends the download request following redirects by hand.
+  ///
+  /// The HTTP client would happily follow a redirect from https to http, so
+  /// automatic redirects are disabled and every hop is validated: the
+  /// connection must stay on https from the first request to the last one.
+  Future<http.StreamedResponse> _sendOverHttps(Uri uri) async {
+    var current = uri;
+    for (var hop = 0; hop <= _maxRedirects; hop++) {
+      final request = http.Request('GET', current)..followRedirects = false;
+      final response = await _client.send(request).timeout(timeout);
+      if (!_isRedirect(response.statusCode)) {
+        return response;
+      }
+
+      final location = response.headers['location']?.trim();
+      if (location == null || location.isEmpty) {
+        throw HttpException(
+          'Redirect response without a Location header',
+          uri: current,
+        );
+      }
+
+      final next = current.resolve(location);
+      if (next.scheme != 'https') {
+        throw HttpException(
+          'Refusing to follow a redirect to a non-HTTPS URL',
+          uri: next,
+        );
+      }
+      current = next;
+    }
+    throw HttpException('Too many redirects', uri: current);
+  }
+
+  static bool _isRedirect(int statusCode) =>
+      statusCode == 301 ||
+      statusCode == 302 ||
+      statusCode == 303 ||
+      statusCode == 307 ||
+      statusCode == 308;
 
   Future<void> deleteBook(IslamHouseBook book) async {
     final file = File(await getLocalPath(book));
