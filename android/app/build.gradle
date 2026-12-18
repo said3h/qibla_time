@@ -56,10 +56,7 @@ android {
     // since 31 August 2026.
     //
     // The officially supported combination for compileSdk 36 is AGP 8.9.1+ with
-    // Gradle 8.11.1+. This project still runs AGP 8.7.0 / Gradle 8.9: the build
-    // succeeds but AGP logs "We recommend using a newer Android Gradle plugin to
-    // use compileSdk = 36". The AGP/Gradle bump is pending an explicit decision
-    // because it is a toolchain change, not an app change.
+    // Gradle 8.11.1+, which is what this project now uses.
     compileSdk 36
     ndkVersion "27.0.12077973"
 
