@@ -10,6 +10,11 @@ allprojects {
                 details.useVersion '1.1.1'
                 details.because 'home_widget 0.9.0 declares androidx.glance:glance-appwidget:1.+; keep a stable Glance version compatible with AGP 8.7 and compileSdk 36.'
             }
+            if (details.requested.group == 'org.jetbrains.kotlinx' &&
+                    details.requested.name.startsWith('kotlinx-coroutines')) {
+                details.useVersion '1.10.2'
+                details.because 'home_widget 0.9.0 declares kotlinx-coroutines-android:1.+, a dynamic range that resolves to 1.12.0-rc01, built against kotlin-stdlib 2.3.21; the Kotlin 2.1.0 compiler cannot read 2.3 metadata. 1.10.2 is the newest coroutines built against kotlin-stdlib 2.1.0.'
+            }
         }
     }
 }
