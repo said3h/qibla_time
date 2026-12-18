@@ -14,14 +14,19 @@ allprojects {
     }
 }
 
-// Workaround: Flutter 3.19.x does not propagate the flutter extension to plugin
-// subprojects when using newer plugin versions (e.g. path_provider_android 2.2.19).
+// Workaround: the flutter extension is not propagated to plugin subprojects
+// when using newer plugin versions (e.g. path_provider_android 2.2.19).
 // Setting ext.flutter on all projects provides a fallback for flutter.compileSdkVersion.
 // On :app the real FlutterExtension (registered by dev.flutter.flutter-gradle-plugin)
 // takes precedence over ext, so there is no conflict.
+//
+// The values below mirror the defaults of the Flutter SDK in use
+// (compileSdk 36, minSdk 24, targetSdk 36), so plugin subprojects are built
+// against the same baseline as :app, which reads flutter.minSdkVersion from
+// the real extension.
 class FlutterSdkStub {
     int compileSdkVersion = 36
-    int minSdkVersion    = 21
+    int minSdkVersion    = 24
     int targetSdkVersion = 36
 }
 
