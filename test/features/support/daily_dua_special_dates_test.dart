@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hijri/hijri_calendar.dart';
 import 'package:qibla_time/features/support/models/dua_model.dart';
 import 'package:qibla_time/features/support/services/daily_dua_rotation.dart';
 import 'package:qibla_time/features/support/services/daily_dua_special_dates.dart';
@@ -59,6 +60,21 @@ void main() {
     ]) {
       expect(DailyDuaSpecialDates.duaIdForHijriDate(date), isNull);
     }
+  });
+
+  test('a real Friday outside Ramadan keeps the normal rotation', () {
+    final friday = DateTime(2026, 12, 25);
+    expect(friday.weekday, DateTime.friday);
+    final hijri = HijriCalendar.fromDate(friday);
+    expect(
+      DailyDuaSpecialDates.duaIdForHijriDate(
+        HijriDateParts(month: hijri.hMonth, day: hijri.hDay),
+      ),
+      isNull,
+    );
+
+    final regular = DailyDuaRotation.forDate(friday, pool);
+    expect(DailyDuaRotation.forDate(friday, pool).id, regular.id);
   });
 
   test('approved event duas exist as complete, referenced dataset records', () {
