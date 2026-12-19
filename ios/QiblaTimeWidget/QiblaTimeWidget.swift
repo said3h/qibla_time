@@ -17,6 +17,41 @@ struct DailyDuaWidgetItem: Decodable, Equatable {
     let reference: String
 }
 
+struct DailyDuaWidgetSchedule: Decodable {
+    let cycle: [DailyDuaWidgetItem]
+    let specialDateIds: [String: String]
+    let specialItems: [String: DailyDuaWidgetItem]
+
+    func item(for date: Date) -> DailyDuaWidgetItem? {
+        let key = Self.localDateKey(for: date)
+        if let specialId = specialDateIds[key], let item = specialItems[specialId] {
+            return item
+        }
+        guard !cycle.isEmpty else { return nil }
+        let local = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        guard
+            let civilDate = utc.date(from: local),
+            let anchor = utc.date(from: DateComponents(year: 2024, month: 1, day: 1))
+        else {
+            return nil
+        }
+        let days = utc.dateComponents([.day], from: anchor, to: civilDate).day ?? 0
+        let index = ((days % cycle.count) + cycle.count) % cycle.count
+        return cycle[index]
+    }
+
+    private static func localDateKey(for date: Date) -> String {
+        let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        return String(
+            format: "%04d-%02d-%02d",
+            locale: Locale(identifier: "en_US_POSIX"),
+            parts.year!, parts.month!, parts.day!
+        )
+    }
+}
+
 struct PrayerWidgetEntry: TimelineEntry {
     let date: Date
     let prayer: ScheduledWidgetPrayer?
@@ -26,7 +61,7 @@ struct PrayerWidgetEntry: TimelineEntry {
 struct PrayerWidgetProvider: TimelineProvider {
     private let appGroup = "group.com.qiblatime.shared"
     private let timelineKey = "ios_prayer_timeline_v1"
-    private let dailyDuaCycleKey = "daily_dua_cycle_v1"
+    private let dailyDuaScheduleKey = "daily_dua_schedule_v2"
 
     func placeholder(in context: Context) -> PrayerWidgetEntry {
         let now = Date()
@@ -52,14 +87,14 @@ struct PrayerWidgetProvider: TimelineProvider {
 
     static func entries(
         from prayers: [ScheduledWidgetPrayer],
-        dailyDuas: [DailyDuaWidgetItem],
+        dailyDuaSchedule: DailyDuaWidgetSchedule,
         now: Date
     ) -> [PrayerWidgetEntry] {
         let upcoming = prayers.filter { $0.time > now }.sorted { $0.time < $1.time }
         var entries = [PrayerWidgetEntry(
             date: now,
             prayer: upcoming.first,
-            dua: Self.dailyDua(for: now, cycle: dailyDuas)
+            dua: dailyDuaSchedule.item(for: now)
         )]
         for (index, prayer) in upcoming.enumerated() {
             let nextIndex = index + 1
@@ -67,7 +102,7 @@ struct PrayerWidgetProvider: TimelineProvider {
             entries.append(PrayerWidgetEntry(
                 date: prayer.time,
                 prayer: next,
-                dua: Self.dailyDua(for: prayer.time, cycle: dailyDuas)
+                dua: dailyDuaSchedule.item(for: prayer.time)
             ))
         }
         let calendar = Calendar.current
@@ -80,7 +115,7 @@ struct PrayerWidgetProvider: TimelineProvider {
             entries.append(PrayerWidgetEntry(
                 date: midnight,
                 prayer: prayer,
-                dua: Self.dailyDua(for: midnight, cycle: dailyDuas)
+                dua: dailyDuaSchedule.item(for: midnight)
             ))
         }
         // The last entry deliberately has no prayer: never show an expired time
@@ -88,35 +123,17 @@ struct PrayerWidgetProvider: TimelineProvider {
         return entries.sorted { $0.date < $1.date }
     }
 
-    private static func dailyDua(
-        for date: Date,
-        cycle: [DailyDuaWidgetItem]
-    ) -> DailyDuaWidgetItem? {
-        guard !cycle.isEmpty else { return nil }
-        let local = Calendar.current.dateComponents([.year, .month, .day], from: date)
-        var utc = Calendar(identifier: .gregorian)
-        utc.timeZone = TimeZone(secondsFromGMT: 0)!
-        guard
-            let civilDate = utc.date(from: local),
-            let anchor = utc.date(from: DateComponents(year: 2024, month: 1, day: 1))
-        else {
-            return nil
-        }
-        let days = utc.dateComponents([.day], from: anchor, to: civilDate).day ?? 0
-        let index = ((days % cycle.count) + cycle.count) % cycle.count
-        return cycle[index]
-    }
-
     private func makeTimeline(now: Date) -> Timeline<PrayerWidgetEntry> {
         let json = UserDefaults(suiteName: appGroup)?.string(forKey: timelineKey)
         let prayers = json
             .flatMap { $0.data(using: .utf8) }
             .flatMap { try? JSONDecoder().decode([ScheduledWidgetPrayer].self, from: $0) } ?? []
-        let duaJson = UserDefaults(suiteName: appGroup)?.string(forKey: dailyDuaCycleKey)
-        let dailyDuas = duaJson
+        let duaJson = UserDefaults(suiteName: appGroup)?.string(forKey: dailyDuaScheduleKey)
+        let dailyDuaSchedule = duaJson
             .flatMap { $0.data(using: .utf8) }
-            .flatMap { try? JSONDecoder().decode([DailyDuaWidgetItem].self, from: $0) } ?? []
-        let entries = Self.entries(from: prayers, dailyDuas: dailyDuas, now: now)
+            .flatMap { try? JSONDecoder().decode(DailyDuaWidgetSchedule.self, from: $0) }
+            ?? DailyDuaWidgetSchedule(cycle: [], specialDateIds: [:], specialItems: [:])
+        let entries = Self.entries(from: prayers, dailyDuaSchedule: dailyDuaSchedule, now: now)
         let refreshDate = Calendar.current.date(
             byAdding: .day,
             value: 8,
@@ -190,15 +207,18 @@ private struct PrayerWidgetView: View {
                                 .multilineTextAlignment(.center)
                                 .environment(\.layoutDirection, .rightToLeft)
                                 .frame(maxWidth: .infinity)
+                                .fixedSize(horizontal: false, vertical: true)
                             Text(verbatim: dua.translation)
                                 .font(.system(size: 10.5))
                                 .multilineTextAlignment(.center)
                                 .frame(maxWidth: .infinity)
+                                .fixedSize(horizontal: false, vertical: true)
                             Text(verbatim: "\(dua.source) · \(dua.reference)")
                                 .font(.system(size: 8))
                                 .foregroundStyle(.white.opacity(0.72))
                                 .multilineTextAlignment(.center)
                                 .frame(maxWidth: .infinity)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         .foregroundStyle(.white)
                     }

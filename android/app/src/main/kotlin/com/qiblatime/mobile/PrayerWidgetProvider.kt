@@ -9,7 +9,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
-import org.json.JSONArray
+import org.json.JSONObject
 import java.util.Calendar
 import java.util.TimeZone
 
@@ -39,8 +39,8 @@ class PrayerWidgetProvider : AppWidgetProvider() {
         private const val KEY_PRAYER = "next_prayer_name"
         private const val KEY_TIME = "next_prayer_time"
         private const val KEY_COUNTDOWN = "next_prayer_countdown"
-        private const val KEY_DAILY_DUA_CYCLE = "daily_dua_cycle_v1"
-        private const val LONG_WIDGET_MIN_HEIGHT_DP = 160
+        private const val KEY_DAILY_DUA_SCHEDULE = "daily_dua_schedule_v2"
+        private const val LONG_WIDGET_MIN_HEIGHT_DP = 180
         private const val DAY_ZERO_UTC_MS = 1704067200000L
 
         fun updateWidget(
@@ -73,7 +73,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             val isLong = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) >=
                 LONG_WIDGET_MIN_HEIGHT_DP
             val dailyDua = selectDailyDua(
-                prefs.getString(KEY_DAILY_DUA_CYCLE, null),
+                prefs.getString(KEY_DAILY_DUA_SCHEDULE, null),
                 Calendar.getInstance(),
             )
             views.setViewVisibility(
@@ -87,12 +87,12 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                 views.setViewVisibility(R.id.widget_open_btn, android.view.View.GONE)
                 views.setTextViewTextSize(
                     R.id.widget_prayer_name,
-                    android.util.TypedValue.COMPLEX_UNIT_SP,
-                    19f,
+                    android.util.TypedValue.COMPLEX_UNIT_DIP,
+                    18f,
                 )
                 views.setTextViewTextSize(
                     R.id.widget_prayer_time,
-                    android.util.TypedValue.COMPLEX_UNIT_SP,
+                    android.util.TypedValue.COMPLEX_UNIT_DIP,
                     12f,
                 )
             } else {
@@ -117,6 +117,22 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     R.id.widget_dua_source,
                     "${dailyDua.getString("source")} · ${dailyDua.getString("reference")}",
                 )
+                // Long widgets have a fixed height; dp avoids system font scaling clipping text.
+                views.setTextViewTextSize(
+                    R.id.widget_dua_arabic,
+                    android.util.TypedValue.COMPLEX_UNIT_DIP,
+                    13f,
+                )
+                views.setTextViewTextSize(
+                    R.id.widget_dua_translation,
+                    android.util.TypedValue.COMPLEX_UNIT_DIP,
+                    8.5f,
+                )
+                views.setTextViewTextSize(
+                    R.id.widget_dua_source,
+                    android.util.TypedValue.COMPLEX_UNIT_DIP,
+                    7f,
+                )
                 val duaIntent = HomeWidgetLaunchIntent.getActivity(
                     context,
                     MainActivity::class.java,
@@ -139,13 +155,29 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             appWidgetManager.updateAppWidget(widgetId, views)
         }
 
-        private fun selectDailyDua(rawCycle: String?, localDate: Calendar): org.json.JSONObject? {
-            if (rawCycle.isNullOrBlank()) return null
-            val cycle = try {
-                JSONArray(rawCycle)
+        private fun selectDailyDua(rawSchedule: String?, localDate: Calendar): org.json.JSONObject? {
+            if (rawSchedule.isNullOrBlank()) return null
+            val schedule = try {
+                JSONObject(rawSchedule)
             } catch (_: Exception) {
                 return null
             }
+            val dateKey = String.format(
+                java.util.Locale.ROOT,
+                "%04d-%02d-%02d",
+                localDate.get(Calendar.YEAR),
+                localDate.get(Calendar.MONTH) + 1,
+                localDate.get(Calendar.DAY_OF_MONTH),
+            )
+            val specialId = schedule.optJSONObject("specialDateIds")
+                ?.optString(dateKey)
+                ?.takeIf { it.isNotBlank() }
+            val specialItem = specialId?.let {
+                schedule.optJSONObject("specialItems")?.optJSONObject(it)
+            }
+            if (specialItem != null) return specialItem
+
+            val cycle = schedule.optJSONArray("cycle") ?: return null
             if (cycle.length() == 0) return null
 
             val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
