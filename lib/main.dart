@@ -191,7 +191,7 @@ class _QiblaTimeAppState extends ConsumerState<QiblaTimeApp> {
 
   Future<void> _syncWidgetLanguage(String languageCode) async {
     try {
-      await WidgetSyncService().syncDailyDuaCycle(languageCode);
+      await WidgetSyncService().syncDailyDuaSchedule(languageCode);
     } catch (error, stackTrace) {
       AppLogger.error('Could not update widget dua language',
           error: error, stackTrace: stackTrace);

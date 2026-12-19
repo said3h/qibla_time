@@ -51,18 +51,25 @@ class DailyDuaRotation {
     List<DuaMultilenguaje> pool,
     String languageCode,
   ) {
+    return List.unmodifiable(
+      pool.map((entry) => localizedWidgetDua(entry, languageCode)),
+    );
+  }
+
+  static Map<String, String> localizedWidgetDua(
+    DuaMultilenguaje entry,
+    String languageCode,
+  ) {
     final language = _normalizeLanguage(languageCode);
     final fallback = language == 'ar' ? 'es' : 'en';
-    return List.unmodifiable(pool.map((entry) {
-      final dua = entry.getDua(language, fallbackLanguage: fallback);
-      return <String, String>{
-        'id': dua.id,
-        'arabicText': dua.arabicText,
-        'translation': dua.translation,
-        'source': dua.source!,
-        'reference': dua.reference!,
-      };
-    }));
+    final dua = entry.getDua(language, fallbackLanguage: fallback);
+    return Map.unmodifiable(<String, String>{
+      'id': dua.id,
+      'arabicText': dua.arabicText,
+      'translation': dua.translation,
+      'source': dua.source!,
+      'reference': dua.reference!,
+    });
   }
 
   static bool _isEligible(DuaMultilenguaje dua) {

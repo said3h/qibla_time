@@ -2,10 +2,12 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hijri/hijri_calendar.dart';
 
 import '../../../core/localization/locale_controller.dart';
 import '../models/dua_model.dart';
 import 'daily_dua_rotation.dart';
+import 'daily_dua_special_dates.dart';
 
 final duaServiceProvider = Provider<DuaService>((ref) {
   final language = ref.watch(currentLanguageCodeProvider);
@@ -44,6 +46,47 @@ class DuaService {
         languageCode ?? _currentLanguage,
       ),
     );
+  }
+
+  Future<String> loadDailyWidgetScheduleJson({
+    String? languageCode,
+    DateTime? now,
+    int daysAhead = 800,
+  }) async {
+    final duas = await loadAllMultilenguaje();
+    final language = languageCode ?? _currentLanguage;
+    final byId = {for (final dua in duas) dua.id: dua};
+    final specialItemIds = [
+      DailyDuaSpecialDates.ramadanIftarDuaId,
+      DailyDuaSpecialDates.laylatAlQadrDuaId,
+    ];
+    final specialItems = <String, Map<String, String>>{};
+    for (final id in specialItemIds) {
+      final dua = byId[id];
+      if (dua != null) {
+        specialItems[id] = DailyDuaRotation.localizedWidgetDua(dua, language);
+      }
+    }
+
+    final dateIndex = Map<String, String>.of(
+      DailyDuaSpecialDates.buildDateIndex(
+        startDate: now ?? DateTime.now(),
+        daysAhead: daysAhead,
+        hijriDateFor: (date) {
+          final hijri = HijriCalendar.fromDate(date);
+          return HijriDateParts(month: hijri.hMonth, day: hijri.hDay);
+        },
+      ),
+    )..removeWhere((_, id) => !specialItems.containsKey(id));
+
+    return jsonEncode({
+      'cycle': DailyDuaRotation.localizedWidgetCycle(
+        DailyDuaRotation.eligiblePool(duas),
+        language,
+      ),
+      'specialDateIds': dateIndex,
+      'specialItems': specialItems,
+    });
   }
 
   Future<List<Dua>> loadAll({String? forcedLanguage}) async {

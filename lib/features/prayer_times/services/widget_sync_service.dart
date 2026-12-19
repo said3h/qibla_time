@@ -9,20 +9,20 @@ class WidgetSyncService {
   static const appGroupId = 'group.com.qiblatime.shared';
   static const iOSWidgetName = 'QiblaTimeWidget';
   static const prayerTimelineKey = 'ios_prayer_timeline_v1';
-  static const dailyDuaCycleKey = 'daily_dua_cycle_v1';
+  static const dailyDuaScheduleKey = 'daily_dua_schedule_v2';
   static const androidWidgetName = 'PrayerWidgetProvider';
 
   Future<void> configure() async {
     await HomeWidget.setAppGroupId(appGroupId);
-    await syncDailyDuaCycle(AppLocaleController.effectiveLanguageCode());
+    await syncDailyDuaSchedule(AppLocaleController.effectiveLanguageCode());
   }
 
-  Future<void> syncDailyDuaCycle(String languageCode) async {
+  Future<void> syncDailyDuaSchedule(String languageCode) async {
     final json = await DuaService(initialLanguageCode: languageCode)
-        .loadDailyWidgetCycleJson(languageCode: languageCode);
-    final current = await HomeWidget.getWidgetData<String>(dailyDuaCycleKey);
+        .loadDailyWidgetScheduleJson(languageCode: languageCode);
+    final current = await HomeWidget.getWidgetData<String>(dailyDuaScheduleKey);
     if (current == json) return;
-    await HomeWidget.saveWidgetData<String>(dailyDuaCycleKey, json);
+    await HomeWidget.saveWidgetData<String>(dailyDuaScheduleKey, json);
     await HomeWidget.updateWidget(
       iOSName: iOSWidgetName,
       androidName: androidWidgetName,
