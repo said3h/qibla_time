@@ -2,14 +2,31 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
 
+import '../../../core/localization/locale_controller.dart';
+import '../../support/services/dua_service.dart';
+
 class WidgetSyncService {
   static const appGroupId = 'group.com.qiblatime.shared';
   static const iOSWidgetName = 'QiblaTimeWidget';
   static const prayerTimelineKey = 'ios_prayer_timeline_v1';
+  static const dailyDuaCycleKey = 'daily_dua_cycle_v1';
   static const androidWidgetName = 'PrayerWidgetProvider';
 
   Future<void> configure() async {
     await HomeWidget.setAppGroupId(appGroupId);
+    await syncDailyDuaCycle(AppLocaleController.effectiveLanguageCode());
+  }
+
+  Future<void> syncDailyDuaCycle(String languageCode) async {
+    final json = await DuaService(initialLanguageCode: languageCode)
+        .loadDailyWidgetCycleJson(languageCode: languageCode);
+    final current = await HomeWidget.getWidgetData<String>(dailyDuaCycleKey);
+    if (current == json) return;
+    await HomeWidget.saveWidgetData<String>(dailyDuaCycleKey, json);
+    await HomeWidget.updateWidget(
+      iOSName: iOSWidgetName,
+      androidName: androidWidgetName,
+    );
   }
 
   bool get supportsPrayerTimeline =>

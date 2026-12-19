@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/locale_controller.dart';
 import '../models/dua_model.dart';
+import 'daily_dua_rotation.dart';
 
 final duaServiceProvider = Provider<DuaService>((ref) {
   final language = ref.watch(currentLanguageCodeProvider);
@@ -35,6 +36,16 @@ class DuaService {
     return _cache!;
   }
 
+  Future<String> loadDailyWidgetCycleJson({String? languageCode}) async {
+    final pool = DailyDuaRotation.eligiblePool(await loadAllMultilenguaje());
+    return jsonEncode(
+      DailyDuaRotation.localizedWidgetCycle(
+        pool,
+        languageCode ?? _currentLanguage,
+      ),
+    );
+  }
+
   Future<List<Dua>> loadAll({String? forcedLanguage}) async {
     final language = _normalizeLanguageCode(
       forcedLanguage ?? _currentLanguage,
@@ -59,8 +70,7 @@ class DuaService {
   Future<List<String>> getCategories({String? forcedLanguage}) async {
     final language = forcedLanguage ?? _currentLanguage;
     final duas = await loadAll(forcedLanguage: language);
-    final categories = duas.map((dua) => dua.category).toSet().toList()
-      ..sort();
+    final categories = duas.map((dua) => dua.category).toSet().toList()..sort();
     return categories;
   }
 
@@ -97,12 +107,8 @@ class DuaService {
   }
 
   static String _normalizeLanguageCode(String languageCode) {
-    final normalized = languageCode
-        .trim()
-        .toLowerCase()
-        .replaceAll('-', '_')
-        .split('_')
-        .first;
+    final normalized =
+        languageCode.trim().toLowerCase().replaceAll('-', '_').split('_').first;
 
     return switch (normalized) {
       'ar' => 'ar',
@@ -177,7 +183,7 @@ final duaByCategoryProvider = FutureProvider.family<List<Dua>, String>((
 ) async {
   final language = ref.watch(currentLanguageCodeProvider);
   return ref.watch(duaServiceProvider).getByCategory(
-    category,
-    forcedLanguage: language,
-  );
+        category,
+        forcedLanguage: language,
+      );
 });

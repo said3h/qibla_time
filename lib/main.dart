@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:home_widget/home_widget.dart';
 import 'core/localization/locale_controller.dart';
 import 'core/services/logger_service.dart';
 import 'core/services/storage_service.dart';
@@ -13,6 +16,7 @@ import 'features/onboarding/screens/onboarding_gate.dart';
 import 'features/prayer_times/services/adhan_manager.dart';
 import 'features/prayer_times/services/notification_service.dart';
 import 'features/prayer_times/services/widget_sync_service.dart';
+import 'features/support/screens/daily_dua_detail_screen.dart';
 import 'features/tafsir/screens/tafsir_debug_screen.dart';
 
 void main() async {
@@ -37,10 +41,6 @@ void main() async {
       NotificationService.instance.initialize,
     );
     await _runStartupTask(
-      'WidgetSyncService.configure',
-      WidgetSyncService().configure,
-    );
-    await _runStartupTask(
       'AdhanManager.scheduleTodayAdhans',
       () => container.read(adhanManagerProvider).scheduleTodayAdhans(),
     );
@@ -63,11 +63,81 @@ Future<void> _runStartupTask(
   }
 }
 
-class QiblaTimeApp extends ConsumerWidget {
+class QiblaTimeApp extends ConsumerStatefulWidget {
   const QiblaTimeApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<QiblaTimeApp> createState() => _QiblaTimeAppState();
+}
+
+class _QiblaTimeAppState extends ConsumerState<QiblaTimeApp> {
+  final _navigatorKey = GlobalKey<NavigatorState>();
+  StreamSubscription<Uri?>? _widgetClickSubscription;
+  String? _pendingDuaId;
+
+  @override
+  void initState() {
+    super.initState();
+    _widgetClickSubscription = HomeWidget.widgetClicked.listen(_openWidgetUri);
+    unawaited(_configureWidgetAndReadLaunch());
+  }
+
+  @override
+  void dispose() {
+    _widgetClickSubscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _configureWidgetAndReadLaunch() async {
+    try {
+      await WidgetSyncService().configure();
+    } catch (error, stackTrace) {
+      AppLogger.error('Could not configure home widget',
+          error: error, stackTrace: stackTrace);
+    }
+    try {
+      _openWidgetUri(await HomeWidget.initiallyLaunchedFromHomeWidget());
+    } catch (error, stackTrace) {
+      AppLogger.error('Could not read widget launch URI',
+          error: error, stackTrace: stackTrace);
+    }
+  }
+
+  void _openWidgetUri(Uri? uri) {
+    if (uri == null || uri.scheme != 'qiblatime' || uri.host != 'daily-dua') {
+      return;
+    }
+    final id = uri.queryParameters['id'];
+    if (id == null || id.isEmpty) return;
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null) {
+      _pendingDuaId = id;
+      return;
+    }
+    _pushDua(navigator, id);
+  }
+
+  void _pushPendingDua() {
+    final id = _pendingDuaId;
+    final navigator = _navigatorKey.currentState;
+    if (id == null || navigator == null) return;
+    _pendingDuaId = null;
+    _pushDua(navigator, id);
+  }
+
+  void _pushDua(NavigatorState navigator, String id) {
+    navigator.push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => DailyDuaDetailScreen(duaId: id),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen<String>(currentLanguageCodeProvider, (_, next) {
+      unawaited(_syncWidgetLanguage(next));
+    });
     final themeName = ref.watch(themeControllerProvider);
     final appLocale = ref.watch(appLocaleControllerProvider);
     final accessibility = ref.watch(accessibilityControllerProvider);
@@ -86,6 +156,7 @@ class QiblaTimeApp extends ConsumerWidget {
     QiblaThemes.currentName = themeName;
 
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       onGenerateTitle: (context) => context.l10n.appTitle,
       debugShowCheckedModeBanner: false,
       locale: appLocale,
@@ -93,6 +164,10 @@ class QiblaTimeApp extends ConsumerWidget {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       theme: AppTheme.buildTheme(tokens),
       builder: (context, child) {
+        if (_pendingDuaId != null) {
+          WidgetsBinding.instance
+              .addPostFrameCallback((_) => _pushPendingDua());
+        }
         final mediaQuery = MediaQuery.of(context);
         final textScale =
             mediaQuery.textScaler.scale(1) * accessibility.fontScale;
@@ -112,5 +187,14 @@ class QiblaTimeApp extends ConsumerWidget {
           TafsirDebugScreen.routeName: (_) => const TafsirDebugScreen(),
       },
     );
+  }
+
+  Future<void> _syncWidgetLanguage(String languageCode) async {
+    try {
+      await WidgetSyncService().syncDailyDuaCycle(languageCode);
+    } catch (error, stackTrace) {
+      AppLogger.error('Could not update widget dua language',
+          error: error, stackTrace: stackTrace);
+    }
   }
 }

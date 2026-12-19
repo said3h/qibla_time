@@ -4,8 +4,10 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qibla_time/features/support/models/dua_model.dart';
 import 'package:qibla_time/features/support/services/daily_dua_rotation.dart';
+import 'package:qibla_time/features/support/services/dua_service.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late List<DuaMultilenguaje> pool;
 
   setUpAll(() {
@@ -79,5 +81,20 @@ void main() {
     }
     expect(cycles['es']!.first['translation'],
         isNot(cycles['en']!.first['translation']));
+  });
+
+  test('widget payload keeps full localized text and its source metadata',
+      () async {
+    final payload = jsonDecode(
+      await DuaService(initialLanguageCode: 'es').loadDailyWidgetCycleJson(),
+    ) as List<dynamic>;
+
+    expect(payload, hasLength(pool.length));
+    for (final item in payload.cast<Map<String, dynamic>>()) {
+      expect(item['arabicText'], isNotEmpty);
+      expect(item['translation'], isNotEmpty);
+      expect(item['source'], isNotEmpty);
+      expect(item['reference'], isNotEmpty);
+    }
   });
 }
