@@ -9,14 +9,24 @@ struct ScheduledWidgetPrayer: Decodable, Equatable {
     var time: Date { Date(timeIntervalSince1970: Double(timestampMs) / 1_000) }
 }
 
+struct DailyDuaWidgetItem: Decodable, Equatable {
+    let id: String
+    let arabicText: String
+    let translation: String
+    let source: String
+    let reference: String
+}
+
 struct PrayerWidgetEntry: TimelineEntry {
     let date: Date
     let prayer: ScheduledWidgetPrayer?
+    let dua: DailyDuaWidgetItem?
 }
 
 struct PrayerWidgetProvider: TimelineProvider {
     private let appGroup = "group.com.qiblatime.shared"
     private let timelineKey = "ios_prayer_timeline_v1"
+    private let dailyDuaCycleKey = "daily_dua_cycle_v1"
 
     func placeholder(in context: Context) -> PrayerWidgetEntry {
         let now = Date()
@@ -26,7 +36,8 @@ struct PrayerWidgetProvider: TimelineProvider {
                 name: "Asr",
                 timeLabel: "16:42",
                 timestampMs: Int64(now.addingTimeInterval(3600).timeIntervalSince1970 * 1_000)
-            )
+            ),
+            dua: nil
         )
     }
 
@@ -40,18 +51,60 @@ struct PrayerWidgetProvider: TimelineProvider {
     }
 
     static func entries(
-        from prayers: [ScheduledWidgetPrayer], now: Date
+        from prayers: [ScheduledWidgetPrayer],
+        dailyDuas: [DailyDuaWidgetItem],
+        now: Date
     ) -> [PrayerWidgetEntry] {
         let upcoming = prayers.filter { $0.time > now }.sorted { $0.time < $1.time }
-        var entries = [PrayerWidgetEntry(date: now, prayer: upcoming.first)]
+        var entries = [PrayerWidgetEntry(
+            date: now,
+            prayer: upcoming.first,
+            dua: Self.dailyDua(for: now, cycle: dailyDuas)
+        )]
         for (index, prayer) in upcoming.enumerated() {
             let nextIndex = index + 1
             let next = nextIndex < upcoming.count ? upcoming[nextIndex] : nil
-            entries.append(PrayerWidgetEntry(date: prayer.time, prayer: next))
+            entries.append(PrayerWidgetEntry(
+                date: prayer.time,
+                prayer: next,
+                dua: Self.dailyDua(for: prayer.time, cycle: dailyDuas)
+            ))
+        }
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now)
+        for offset in 1...7 {
+            guard let midnight = calendar.date(byAdding: .day, value: offset, to: today) else {
+                continue
+            }
+            let prayer = upcoming.first { $0.time >= midnight }
+            entries.append(PrayerWidgetEntry(
+                date: midnight,
+                prayer: prayer,
+                dua: Self.dailyDua(for: midnight, cycle: dailyDuas)
+            ))
         }
         // The last entry deliberately has no prayer: never show an expired time
         // indefinitely if the app hasn't had a chance to publish a new schedule.
-        return entries
+        return entries.sorted { $0.date < $1.date }
+    }
+
+    private static func dailyDua(
+        for date: Date,
+        cycle: [DailyDuaWidgetItem]
+    ) -> DailyDuaWidgetItem? {
+        guard !cycle.isEmpty else { return nil }
+        let local = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        guard
+            let civilDate = utc.date(from: local),
+            let anchor = utc.date(from: DateComponents(year: 2024, month: 1, day: 1))
+        else {
+            return nil
+        }
+        let days = utc.dateComponents([.day], from: anchor, to: civilDate).day ?? 0
+        let index = ((days % cycle.count) + cycle.count) % cycle.count
+        return cycle[index]
     }
 
     private func makeTimeline(now: Date) -> Timeline<PrayerWidgetEntry> {
@@ -59,8 +112,17 @@ struct PrayerWidgetProvider: TimelineProvider {
         let prayers = json
             .flatMap { $0.data(using: .utf8) }
             .flatMap { try? JSONDecoder().decode([ScheduledWidgetPrayer].self, from: $0) } ?? []
-        // A new schedule is pushed by the app. No periodic network/background task.
-        return Timeline(entries: Self.entries(from: prayers, now: now), policy: .never)
+        let duaJson = UserDefaults(suiteName: appGroup)?.string(forKey: dailyDuaCycleKey)
+        let dailyDuas = duaJson
+            .flatMap { $0.data(using: .utf8) }
+            .flatMap { try? JSONDecoder().decode([DailyDuaWidgetItem].self, from: $0) } ?? []
+        let entries = Self.entries(from: prayers, dailyDuas: dailyDuas, now: now)
+        let refreshDate = Calendar.current.date(
+            byAdding: .day,
+            value: 8,
+            to: Calendar.current.startOfDay(for: now)
+        ) ?? now.addingTimeInterval(8 * 24 * 60 * 60)
+        return Timeline(entries: entries, policy: .after(refreshDate))
     }
 }
 
@@ -106,6 +168,52 @@ private struct PrayerWidgetView: View {
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        case .systemMedium:
+            VStack(alignment: .leading, spacing: 5) {
+                HStack {
+                    Text("Next prayer")
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.8))
+                    Spacer(minLength: 4)
+                    if let prayer = entry.prayer {
+                        Text(verbatim: "\(prayer.name) · \(prayer.timeLabel)")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(gold)
+                            .widgetAccentable()
+                    }
+                }
+                if let dua = entry.dua, let url = dailyDuaURL(for: dua) {
+                    Link(destination: url) {
+                        VStack(spacing: 3) {
+                            Text(verbatim: dua.arabicText)
+                                .font(.system(size: 17, weight: .regular, design: .serif))
+                                .multilineTextAlignment(.center)
+                                .environment(\.layoutDirection, .rightToLeft)
+                                .frame(maxWidth: .infinity)
+                            Text(verbatim: dua.translation)
+                                .font(.system(size: 10.5))
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity)
+                            Text(verbatim: "\(dua.source) · \(dua.reference)")
+                                .font(.system(size: 8))
+                                .foregroundStyle(.white.opacity(0.72))
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .foregroundStyle(.white)
+                    }
+                    .buttonStyle(.plain)
+                } else if let prayer = entry.prayer {
+                    Text(verbatim: "\(prayer.name) · \(prayer.timeLabel)")
+                        .font(.headline)
+                        .foregroundStyle(gold)
+                } else {
+                    Text("Open Qibla Time")
+                        .font(.caption)
+                        .foregroundStyle(gold)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         default:
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
@@ -133,6 +241,17 @@ private struct PrayerWidgetView: View {
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
+    }
+
+    private func dailyDuaURL(for dua: DailyDuaWidgetItem) -> URL? {
+        var components = URLComponents()
+        components.scheme = "qiblatime"
+        components.host = "daily-dua"
+        components.queryItems = [
+            URLQueryItem(name: "id", value: dua.id),
+            URLQueryItem(name: "homeWidget", value: nil),
+        ]
+        return components.url
     }
 }
 
