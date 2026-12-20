@@ -25,6 +25,7 @@ class DuaService {
         );
 
   List<DuaMultilenguaje>? _cache;
+  List<DuaMultilenguaje>? _dailySpecialCache;
   String _currentLanguage;
 
   Future<List<DuaMultilenguaje>> loadAllMultilenguaje() async {
@@ -36,6 +37,31 @@ class DuaService {
         .map((item) => DuaMultilenguaje.fromJson(item as Map<String, dynamic>))
         .toList();
     return _cache!;
+  }
+
+  Future<Dua?> getDailySpecialById(
+    String id, {
+    String? forcedLanguage,
+  }) async {
+    await _loadDailySpecials();
+
+    final match = _dailySpecialCache!.where((dua) => dua.id == id);
+    if (match.isEmpty) return null;
+
+    final language = _normalizeLanguageCode(forcedLanguage ?? _currentLanguage);
+    if (!match.first.hasLanguage(language)) return null;
+    return match.first.getDua(language, fallbackLanguage: language);
+  }
+
+  Future<List<DuaMultilenguaje>> _loadDailySpecials() async {
+    if (_dailySpecialCache != null) return _dailySpecialCache!;
+    final decoded = jsonDecode(
+      await rootBundle.loadString('assets/data/daily_duas_special.json'),
+    ) as List<dynamic>;
+    _dailySpecialCache = decoded
+        .map((item) => DuaMultilenguaje.fromJson(item as Map<String, dynamic>))
+        .toList();
+    return _dailySpecialCache!;
   }
 
   Future<String> loadDailyWidgetCycleJson({String? languageCode}) async {
@@ -54,16 +80,21 @@ class DuaService {
     int daysAhead = 800,
   }) async {
     final duas = await loadAllMultilenguaje();
-    final language = languageCode ?? _currentLanguage;
-    final byId = {for (final dua in duas) dua.id: dua};
+    final language = _normalizeLanguageCode(languageCode ?? _currentLanguage);
+    final specialDuas = await _loadDailySpecials();
+    final byId = {
+      for (final dua in [...duas, ...specialDuas]) dua.id: dua,
+    };
     final specialItemIds = [
       DailyDuaSpecialDates.ramadanIftarDuaId,
       DailyDuaSpecialDates.laylatAlQadrDuaId,
+      DailyDuaSpecialDates.arafahDuaId,
+      DailyDuaSpecialDates.eidGreetingAndTakbirId,
     ];
     final specialItems = <String, Map<String, String>>{};
     for (final id in specialItemIds) {
       final dua = byId[id];
-      if (dua != null) {
+      if (dua != null && dua.translations.containsKey(language)) {
         specialItems[id] = DailyDuaRotation.localizedWidgetDua(dua, language);
       }
     }
@@ -72,6 +103,7 @@ class DuaService {
       DailyDuaSpecialDates.buildDateIndex(
         startDate: now ?? DateTime.now(),
         daysAhead: daysAhead,
+        languageCode: language,
         hijriDateFor: (date) {
           final hijri = HijriCalendar.fromDate(date);
           return HijriDateParts(month: hijri.hMonth, day: hijri.hDay);
@@ -213,6 +245,16 @@ class DuaService {
 final allDuasProvider = FutureProvider<List<Dua>>((ref) async {
   final language = ref.watch(currentLanguageCodeProvider);
   return ref.watch(duaServiceProvider).loadAll(forcedLanguage: language);
+});
+
+final dailyDuaDetailProvider =
+    FutureProvider.family<Dua?, String>((ref, id) async {
+  final language = ref.watch(currentLanguageCodeProvider);
+  final service = ref.watch(duaServiceProvider);
+  final regularDuas = await service.loadAll(forcedLanguage: language);
+  final regularMatch = regularDuas.where((dua) => dua.id == id);
+  if (regularMatch.isNotEmpty) return regularMatch.first;
+  return service.getDailySpecialById(id, forcedLanguage: language);
 });
 
 final duaCategoriesProvider = FutureProvider<List<String>>((ref) async {

@@ -1,0 +1,107 @@
+[
+  {
+    "id": "hisn_arafah_237",
+    "arabicText": "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+    "reference": "At-Tirmidhi 3585",
+    "translations": {
+      "ar": {
+        "title": "Hisn al-Muslim 237",
+        "translation": "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+        "category": "dhikr",
+        "source": "Hisn al-Muslim (IslamHouse)",
+        "reference": "At-Tirmidhi 3585",
+        "count": 1,
+        "isFeatured": false
+      },
+      "de": {
+        "title": "Hisn al-Muslim 237",
+        "translation": "Es gibt keine Gottheit außer Allah, dem Einzigen, Der keinen Partner hat, Sein ist die Herrschaft und Ihm gehört das Lob und Er hat Macht über alle Dinge.",
+        "category": "dhikr",
+        "source": "Hisn al-Muslim (IslamHouse)",
+        "reference": "At-Tirmidhi 3585",
+        "count": 1,
+        "isFeatured": false
+      },
+      "en": {
+        "title": "Hisn al-Muslim 237",
+        "translation": "There is no deity worthy of worship except Allah alone, Who has no partner, to Him belongs the sovereignty, to Him belongs the praise, and He is Competent over all things.",
+        "category": "Dhikr",
+        "source": "Hisn al-Muslim (IslamHouse)",
+        "reference": "At-Tirmidhi 3585",
+        "count": 1,
+        "isFeatured": false
+      },
+      "es": {
+        "title": "Hisn al-Muslim 237",
+        "translation": "No hay dios sino Allah, único, sin asociados, Suyo es el Reino y Suya es la alabanza, y es sobre toda cosa poderoso.",
+        "category": "dhikr",
+        "source": "Hisn al-Muslim (IslamHouse)",
+        "reference": "At-Tirmidhi 3585",
+        "count": 1,
+        "isFeatured": false
+      },
+      "fr": {
+        "title": "Hisn al-Muslim 237",
+        "translation": "Il n’y a point de divinité en dehors d’Allah, l’Unique, sans associé. À Lui la Royauté, À Lui la Louange, Il est de toute chose capable.",
+        "category": "dhikr",
+        "source": "Hisn al-Muslim (IslamHouse)",
+        "reference": "At-Tirmidhi 3585",
+        "count": 1,
+        "isFeatured": false
+      },
+      "id": {
+        "title": "Hisn al-Muslim 237",
+        "translation": "Tiada Tuhan yang berhak disembah selain Allah, Yang Maha Esa, Tiada sekutu bagi-Nya. Bagi-Nya kerajaan dan pujian. Dia-lah Yang Maha Kuasa atas segala sesuatu.",
+        "category": "dhikr",
+        "source": "Hisn al-Muslim (IslamHouse)",
+        "reference": "At-Tirmidhi 3585",
+        "count": 1,
+        "isFeatured": false
+      },
+      "it": {
+        "title": "Hisn al-Muslim 237",
+        "translation": "(Nessuno ha diritto di essere adorato eccetto Allāh, unico, senza alcun socio [con Lui nell'adorazione]; a Lui appartengono ogni lode e sovranità ed è onnipotente su tutte le cose).",
+        "category": "dhikr",
+        "source": "Hisn al-Muslim (IslamHouse)",
+        "reference": "At-Tirmidhi 3585",
+        "count": 1,
+        "isFeatured": false
+      },
+      "pt": {
+        "title": "Hisn al-Muslim 237",
+        "translation": "Não há divindade real a não ser Allah, O Único, que não possui sócio. Sua é a soberania, e para Ele são os louvores, Ele tem o poder sobre todas as coisas.",
+        "category": "dhikr",
+        "source": "Hisn al-Muslim (IslamHouse)",
+        "reference": "At-Tirmidhi 3585",
+        "count": 1,
+        "isFeatured": false
+      },
+      "tr": {
+        "title": "Hisn al-Muslim 237",
+        "translation": "Allah’tan başka hak ilah yoktur. O, birdir ve O’nun ortağı yoktur. Mülk O’nundur, hamd da O’nadır. O, her şeye gücü yetendir.",
+        "category": "dhikr",
+        "source": "Hisn al-Muslim (IslamHouse)",
+        "reference": "At-Tirmidhi 3585",
+        "count": 1,
+        "isFeatured": false
+      }
+    }
+  },
+  {
+    "id": "eid_greeting_and_takbir",
+    "arabicText": "اللّٰه أكبر، اللّٰه أكبر، لا إله إلا اللّٰه، واللّٰه أكبر، اللّٰه أكبر، وللّٰه الحمد",
+    "transliteration": "Allaahu akbar, Allaahu akbar, Laa ilaaha illaAllaah, wAllaahu akbar, Allaahu akbar, wa lillaahil hamd.",
+    "reference": "IslamHouse, Fiqh of Fasting, Zakat al-Fitr & Eid",
+    "translations": {
+      "en": {
+        "title": "Eid greeting and takbir",
+        "translation": "Greeting reported from the Companions (not a prophetic dua): “Taqabbal Allahu minna wa minkum” (“May Allah accept from us and you”).\n\nEid takbir (dhikr): Allaahu akbar, Allaahu akbar, Laa ilaaha illaAllaah, wAllaahu akbar, Allaahu akbar, wa lillaahil hamd.",
+        "category": "Eid",
+        "source": "IslamHouse, Fiqh of Fasting, Zakat al-Fitr & Eid",
+        "reference": "https://d1.islamhouse.com/data/en/ih_articles/single2/en-fikh-of-fasting-zakat-alfitr-eid.pdf",
+        "count": 1,
+        "isFeatured": false
+      }
+    }
+  }
+]

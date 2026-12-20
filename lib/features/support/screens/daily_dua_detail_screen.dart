@@ -14,7 +14,7 @@ class DailyDuaDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tokens = QiblaThemes.current;
     final languageCode = ref.watch(currentLanguageCodeProvider);
-    final duas = ref.watch(allDuasProvider);
+    final dua = ref.watch(dailyDuaDetailProvider(duaId));
 
     return Scaffold(
       backgroundColor: tokens.bgPage,
@@ -22,33 +22,27 @@ class DailyDuaDetailScreen extends ConsumerWidget {
         backgroundColor: tokens.bgPage,
         foregroundColor: tokens.textPrimary,
         title: Text(
-          duas.valueOrNull
-                  ?.where((dua) => dua.id == duaId)
-                  .firstOrNull
-                  ?.title ??
-              '',
+          dua.valueOrNull?.title ?? '',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
       ),
       body: SafeArea(
         top: false,
-        child: duas.when(
+        child: dua.when(
           loading: () => Center(
             child: CircularProgressIndicator(color: tokens.primary),
           ),
           error: (_, __) => Center(
             child: Icon(Icons.error_outline, color: tokens.primary, size: 32),
           ),
-          data: (items) {
-            final matches = items.where((dua) => dua.id == duaId);
-            if (matches.isEmpty) {
+          data: (dua) {
+            if (dua == null) {
               return Center(
                 child: Icon(Icons.menu_book_outlined,
                     color: tokens.textSecondary, size: 32),
               );
             }
-            final dua = matches.first;
             return SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
               child: Column(
