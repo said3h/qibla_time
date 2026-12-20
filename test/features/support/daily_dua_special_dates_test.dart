@@ -19,8 +19,15 @@ void main() {
     final entries = (jsonDecode(raw) as List<dynamic>)
         .map((item) => DuaMultilenguaje.fromJson(item as Map<String, dynamic>))
         .toList();
+    final specialEntries = (jsonDecode(
+      File('assets/data/daily_duas_special.json').readAsStringSync(),
+    ) as List<dynamic>)
+        .map((item) => DuaMultilenguaje.fromJson(item as Map<String, dynamic>))
+        .toList();
     pool = DailyDuaRotation.eligiblePool(entries);
-    allById = {for (final entry in entries) entry.id: entry};
+    allById = {
+      for (final entry in [...entries, ...specialEntries]) entry.id: entry,
+    };
   });
 
   test('Ramadan uses the existing iftar dua, then Laylat al-Qadr wording', () {
@@ -50,12 +57,50 @@ void main() {
     );
   });
 
-  test('Friday, Ashura, Eid, and Arafah have no fabricated override', () {
+  test('special dates use only approved, language-supported overrides', () {
+    expect(
+      DailyDuaSpecialDates.duaIdForHijriDate(
+        const HijriDateParts(month: 12, day: 9),
+        languageCode: 'es',
+      ),
+      DailyDuaSpecialDates.arafahDuaId,
+    );
+    expect(
+      DailyDuaSpecialDates.duaIdForHijriDate(
+        const HijriDateParts(month: 12, day: 9),
+        languageCode: 'nl',
+      ),
+      isNull,
+    );
+    expect(
+      DailyDuaSpecialDates.duaIdForHijriDate(
+        const HijriDateParts(month: 12, day: 9),
+        languageCode: 'ru',
+      ),
+      isNull,
+    );
+    expect(
+      DailyDuaSpecialDates.duaIdForHijriDate(
+        const HijriDateParts(month: 10, day: 1),
+      ),
+      DailyDuaSpecialDates.eidGreetingAndTakbirId,
+    );
+    expect(
+      DailyDuaSpecialDates.duaIdForHijriDate(
+        const HijriDateParts(month: 12, day: 10),
+      ),
+      DailyDuaSpecialDates.eidGreetingAndTakbirId,
+    );
+    expect(
+      DailyDuaSpecialDates.duaIdForHijriDate(
+        const HijriDateParts(month: 10, day: 1),
+        languageCode: 'es',
+      ),
+      isNull,
+    );
+
     for (final date in const [
       HijriDateParts(month: 1, day: 10), // Ashura
-      HijriDateParts(month: 10, day: 1), // Eid al-Fitr
-      HijriDateParts(month: 12, day: 9), // Arafah
-      HijriDateParts(month: 12, day: 10), // Eid al-Adha
       HijriDateParts(month: 6, day: 5), // Ordinary Friday
     ]) {
       expect(DailyDuaSpecialDates.duaIdForHijriDate(date), isNull);
@@ -80,6 +125,8 @@ void main() {
   test('approved event duas exist as complete, referenced dataset records', () {
     final iftar = allById[DailyDuaSpecialDates.ramadanIftarDuaId]!;
     final qadr = allById[DailyDuaSpecialDates.laylatAlQadrDuaId]!;
+    final arafah = allById[DailyDuaSpecialDates.arafahDuaId]!;
+    final eid = allById[DailyDuaSpecialDates.eidGreetingAndTakbirId]!;
 
     for (final language in DailyDuaRotation.supportedLanguages) {
       for (final dua in [iftar, qadr]) {
@@ -95,6 +142,35 @@ void main() {
     expect(qadr.translations['ar']!.arabicText, contains('كَرِيمٌ'));
     expect(qadr.translations['en']!.reference, 'At-Tirmidhi 3513');
     expect(iftar.translations['en']!.reference, 'Hisn al-Muslim 176');
+
+    expect(
+        arafah.translations.keys,
+        containsAll([
+          'ar',
+          'de',
+          'en',
+          'es',
+          'fr',
+          'id',
+          'it',
+          'pt',
+          'tr',
+        ]));
+    expect(arafah.translations.keys, isNot(contains('nl')));
+    expect(arafah.translations.keys, isNot(contains('ru')));
+    for (final localized in arafah.translations.values) {
+      expect(localized.arabicText, isNotEmpty);
+      expect(localized.translation, isNotEmpty);
+      expect(localized.source, 'Hisn al-Muslim (IslamHouse)');
+      expect(localized.reference, 'At-Tirmidhi 3585');
+      expect(localized.parts, isEmpty);
+    }
+    expect(eid.translations.keys, ['en']);
+    expect(
+        eid.translations['en']!.translation, contains('not a prophetic dua'));
+    expect(eid.translations['en']!.translation, contains('Eid takbir (dhikr)'));
+    expect(eid.translations['en']!.source, contains('IslamHouse'));
+    expect(eid.translations['en']!.reference, contains('https://'));
   });
 
   test('date index follows local civil dates and omits unsupported events', () {
@@ -102,6 +178,7 @@ void main() {
     final index = DailyDuaSpecialDates.buildDateIndex(
       startDate: start,
       daysAhead: 5,
+      languageCode: 'es',
       hijriDateFor: (date) => switch (date.day) {
         1 => const HijriDateParts(month: 9, day: 20),
         2 => const HijriDateParts(month: 9, day: 21),
@@ -114,14 +191,31 @@ void main() {
     expect(index, {
       '2026-03-01': DailyDuaSpecialDates.ramadanIftarDuaId,
       '2026-03-02': DailyDuaSpecialDates.laylatAlQadrDuaId,
+      '2026-03-04': DailyDuaSpecialDates.arafahDuaId,
     });
+
+    final englishEidIndex = DailyDuaSpecialDates.buildDateIndex(
+      startDate: start,
+      daysAhead: 3,
+      languageCode: 'en',
+      hijriDateFor: (_) => const HijriDateParts(month: 10, day: 1),
+    );
+    final spanishEidIndex = DailyDuaSpecialDates.buildDateIndex(
+      startDate: start,
+      daysAhead: 3,
+      languageCode: 'es',
+      hijriDateFor: (_) => const HijriDateParts(month: 10, day: 1),
+    );
+    expect(englishEidIndex.values,
+        everyElement(DailyDuaSpecialDates.eidGreetingAndTakbirId));
+    expect(spanishEidIndex, isEmpty);
   });
 
   test('unmapped dates continue the normal deterministic rotation', () {
     final date = DateTime(2026, 12, 19);
     final regular = DailyDuaRotation.forDate(date, pool);
     final noSpecialId = DailyDuaSpecialDates.duaIdForHijriDate(
-      const HijriDateParts(month: 12, day: 9),
+      const HijriDateParts(month: 1, day: 10),
     );
     final chosen = noSpecialId == null
         ? DailyDuaRotation.forDate(date, pool)
@@ -160,7 +254,57 @@ void main() {
     expect(dateIds.values, everyElement(isIn(items.keys)));
     expect(dateIds.values, contains(DailyDuaSpecialDates.ramadanIftarDuaId));
     expect(dateIds.values, contains(DailyDuaSpecialDates.laylatAlQadrDuaId));
-    expect(dateIds.values, isNot(contains('eid_greeting')));
-    expect(dateIds.values, isNot(contains('arafah_dua')));
+    expect(dateIds.values, contains(DailyDuaSpecialDates.arafahDuaId));
+    expect(dateIds.values,
+        isNot(contains(DailyDuaSpecialDates.eidGreetingAndTakbirId)));
+  });
+
+  test('widget schedule omits special items without a published locale',
+      () async {
+    final payload = jsonDecode(
+      await DuaService(initialLanguageCode: 'nl').loadDailyWidgetScheduleJson(
+        languageCode: 'nl',
+        now: DateTime(2026, 1, 1),
+        daysAhead: 800,
+      ),
+    ) as Map<String, dynamic>;
+    final dateIds = payload['specialDateIds'] as Map<String, dynamic>;
+    final items = payload['specialItems'] as Map<String, dynamic>;
+
+    expect(items.keys, isNot(contains(DailyDuaSpecialDates.arafahDuaId)));
+    expect(items.keys,
+        isNot(contains(DailyDuaSpecialDates.eidGreetingAndTakbirId)));
+    expect(dateIds.values, isNot(contains(DailyDuaSpecialDates.arafahDuaId)));
+    expect(dateIds.values,
+        isNot(contains(DailyDuaSpecialDates.eidGreetingAndTakbirId)));
+  });
+
+  test('special dua detail loads fully only in a published language', () async {
+    final service = DuaService(initialLanguageCode: 'es');
+    final spanishArafah = await service.getDailySpecialById(
+      DailyDuaSpecialDates.arafahDuaId,
+      forcedLanguage: 'es',
+    );
+    final dutchArafah = await service.getDailySpecialById(
+      DailyDuaSpecialDates.arafahDuaId,
+      forcedLanguage: 'nl',
+    );
+    final spanishEid = await service.getDailySpecialById(
+      DailyDuaSpecialDates.eidGreetingAndTakbirId,
+      forcedLanguage: 'es',
+    );
+    final englishEid = await service.getDailySpecialById(
+      DailyDuaSpecialDates.eidGreetingAndTakbirId,
+      forcedLanguage: 'en',
+    );
+
+    expect(spanishArafah?.translation, contains('No hay dios sino Allah'));
+    expect(spanishArafah?.reference, 'At-Tirmidhi 3585');
+    expect(spanishArafah?.source, 'Hisn al-Muslim (IslamHouse)');
+    expect(dutchArafah, isNull);
+    expect(spanishEid, isNull);
+    expect(
+        englishEid?.translation, contains('Taqabbal Allahu minna wa minkum'));
+    expect(englishEid?.reference, contains('https://'));
   });
 }
