@@ -44,7 +44,6 @@ import '../presentation/providers/prayer_times_providers.dart';
 import '../../period/services/period_mode_service.dart';
 import '../services/adhan_manager.dart';
 import '../services/travel_mode_service.dart';
-import '../services/widget_sync_service.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -455,24 +454,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               ],
             ),
           ),
-          if (Theme.of(context).platform == TargetPlatform.iOS) ...[
-            Container(
-              decoration: BoxDecoration(
-                color: _blend(tokens.bgSurface2, tokens.bgSurface,
-                    _isLightTheme(tokens) ? 0.7 : 0.88),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                    color: _blend(tokens.primary, tokens.border, 0.12)),
-              ),
-              child: IconButton(
-                tooltip: 'Widget diagnostics',
-                onPressed: () => _showWidgetDiagnostics(context),
-                icon: Icon(Icons.widgets_outlined,
-                    size: 18, color: tokens.textPrimary),
-              ),
-            ),
-            const SizedBox(width: 8),
-          ],
           Container(
             decoration: BoxDecoration(
               color: _blend(tokens.bgSurface2, tokens.bgSurface,
@@ -498,35 +479,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               },
               icon: Icon(Icons.tune, size: 18, color: tokens.textPrimary),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _showWidgetDiagnostics(BuildContext context) async {
-    final service = WidgetSyncService();
-    String extensionRead;
-    try {
-      extensionRead = await service.readWidgetExtensionDiagnostic() ??
-          'The widget extension has not confirmed a read yet.';
-    } catch (error) {
-      extensionRead = 'Could not read the App Group: $error';
-    }
-    if (!context.mounted) return;
-
-    final appWrite = WidgetSyncService.lastPrayerTimelineSync.value ??
-        'No prayer timeline sync was recorded in this app session.';
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Widget diagnostics'),
-        content: SelectableText('App write/read-back:\n$appWrite\n\n'
-            'Widget extension read:\n$extensionRead'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
           ),
         ],
       ),

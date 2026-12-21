@@ -62,7 +62,6 @@ struct PrayerWidgetProvider: TimelineProvider {
     private let appGroup = "group.com.qiblatime.shared"
     private let timelineKey = "ios_prayer_timeline_v1"
     private let dailyDuaScheduleKey = "daily_dua_schedule_v2"
-    private let widgetReadDiagnosticKey = "ios_widget_read_diagnostic_v1"
 
     func placeholder(in context: Context) -> PrayerWidgetEntry {
         let now = Date()
@@ -137,19 +136,6 @@ struct PrayerWidgetProvider: TimelineProvider {
             ?? DailyDuaWidgetSchedule(cycle: [], specialDateIds: [:], specialItems: [:])
         let entries = Self.entries(from: prayers, dailyDuaSchedule: dailyDuaSchedule, now: now)
         let currentPrayer = entries.first(where: { $0.date <= now })?.prayer
-        let readDiagnostic: [String: Any] = [
-            "readAtMs": Int64(now.timeIntervalSince1970 * 1_000),
-            "appGroupAvailable": defaults != nil,
-            "timelineKeyPresent": json != nil,
-            "decodedPrayerCount": prayers.count,
-            "timelineDecoded": !prayers.isEmpty,
-            "nextPrayerName": currentPrayer?.name ?? "",
-            "nextPrayerTime": currentPrayer?.timeLabel ?? ""
-        ]
-        if let diagnosticData = try? JSONSerialization.data(withJSONObject: readDiagnostic),
-           let diagnostic = String(data: diagnosticData, encoding: .utf8) {
-            defaults?.set(diagnostic, forKey: widgetReadDiagnosticKey)
-        }
         let nextDayRefresh = Calendar.current.date(
             byAdding: .day,
             value: 1,

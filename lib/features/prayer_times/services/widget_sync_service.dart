@@ -12,9 +12,7 @@ class WidgetSyncService {
   static const iOSWidgetName = 'QiblaTimeWidget';
   static const prayerTimelineKey = 'ios_prayer_timeline_v1';
   static const dailyDuaScheduleKey = 'daily_dua_schedule_v2';
-  static const widgetReadDiagnosticKey = 'ios_widget_read_diagnostic_v1';
   static const androidWidgetName = 'PrayerWidgetProvider';
-  static final lastPrayerTimelineSync = ValueNotifier<String?>(null);
   Future<void>? _appGroupConfiguration;
 
   Future<void> configure() async {
@@ -40,56 +38,38 @@ class WidgetSyncService {
       !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
   Future<void> syncPrayerTimeline(String json) async {
-    final startedAt = DateTime.now();
-    try {
-      await _ensureAppGroupConfigured();
-      final decoded = jsonDecode(json);
-      if (decoded is! List || decoded.isEmpty) {
-        throw const FormatException(
-            'Prayer widget timeline is empty or invalid');
-      }
-      final firstPrayer = decoded.first;
-      if (firstPrayer is! Map<String, dynamic> ||
-          firstPrayer['name'] is! String ||
-          firstPrayer['timeLabel'] is! String ||
-          firstPrayer['timestampMs'] is! int) {
-        throw const FormatException(
-            'Prayer widget timeline has an invalid entry');
-      }
-
-      final current = await HomeWidget.getWidgetData<String>(prayerTimelineKey);
-      if (current != json) {
-        final saved =
-            await HomeWidget.saveWidgetData<String>(prayerTimelineKey, json);
-        if (saved != true) {
-          throw StateError(
-              'HomeWidget did not confirm the prayer timeline write');
-        }
-      }
-      final readBack =
-          await HomeWidget.getWidgetData<String>(prayerTimelineKey);
-      if (readBack != json) {
-        throw StateError(
-            'Prayer timeline read-back did not match the written payload');
-      }
-      final reloaded = await HomeWidget.updateWidget(iOSName: iOSWidgetName);
-      if (reloaded != true) {
-        throw StateError('WidgetCenter did not confirm a timeline reload');
-      }
-      lastPrayerTimelineSync.value =
-          'App Group read-back OK; ${decoded.length} prayers; '
-          'next ${firstPrayer['name']} ${firstPrayer['timeLabel']}; '
-          'written ${startedAt.toIso8601String()}; WidgetCenter reload OK.';
-    } catch (error) {
-      lastPrayerTimelineSync.value =
-          'Sync failed at ${startedAt.toIso8601String()}: $error';
-      rethrow;
-    }
-  }
-
-  Future<String?> readWidgetExtensionDiagnostic() async {
     await _ensureAppGroupConfigured();
-    return HomeWidget.getWidgetData<String>(widgetReadDiagnosticKey);
+    final decoded = jsonDecode(json);
+    if (decoded is! List || decoded.isEmpty) {
+      throw const FormatException('Prayer widget timeline is empty or invalid');
+    }
+    final firstPrayer = decoded.first;
+    if (firstPrayer is! Map<String, dynamic> ||
+        firstPrayer['name'] is! String ||
+        firstPrayer['timeLabel'] is! String ||
+        firstPrayer['timestampMs'] is! int) {
+      throw const FormatException(
+          'Prayer widget timeline has an invalid entry');
+    }
+
+    final current = await HomeWidget.getWidgetData<String>(prayerTimelineKey);
+    if (current != json) {
+      final saved =
+          await HomeWidget.saveWidgetData<String>(prayerTimelineKey, json);
+      if (saved != true) {
+        throw StateError(
+            'HomeWidget did not confirm the prayer timeline write');
+      }
+    }
+    final readBack = await HomeWidget.getWidgetData<String>(prayerTimelineKey);
+    if (readBack != json) {
+      throw StateError(
+          'Prayer timeline read-back did not match the written payload');
+    }
+    final reloaded = await HomeWidget.updateWidget(iOSName: iOSWidgetName);
+    if (reloaded != true) {
+      throw StateError('WidgetCenter did not confirm a timeline reload');
+    }
   }
 
   Future<void> syncNextPrayer(PrayerSnapshot snapshot) async {
