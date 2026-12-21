@@ -62,6 +62,7 @@ struct PrayerWidgetProvider: TimelineProvider {
     private let appGroup = "group.com.qiblatime.shared"
     private let timelineKey = "ios_prayer_timeline_v1"
     private let dailyDuaScheduleKey = "daily_dua_schedule_v2"
+    private let widgetReadDiagnosticKey = "ios_widget_read_diagnostic_v1"
 
     func placeholder(in context: Context) -> PrayerWidgetEntry {
         let now = Date()
@@ -124,21 +125,39 @@ struct PrayerWidgetProvider: TimelineProvider {
     }
 
     private func makeTimeline(now: Date) -> Timeline<PrayerWidgetEntry> {
-        let json = UserDefaults(suiteName: appGroup)?.string(forKey: timelineKey)
+        let defaults = UserDefaults(suiteName: appGroup)
+        let json = defaults?.string(forKey: timelineKey)
         let prayers = json
             .flatMap { $0.data(using: .utf8) }
             .flatMap { try? JSONDecoder().decode([ScheduledWidgetPrayer].self, from: $0) } ?? []
-        let duaJson = UserDefaults(suiteName: appGroup)?.string(forKey: dailyDuaScheduleKey)
+        let duaJson = defaults?.string(forKey: dailyDuaScheduleKey)
         let dailyDuaSchedule = duaJson
             .flatMap { $0.data(using: .utf8) }
             .flatMap { try? JSONDecoder().decode(DailyDuaWidgetSchedule.self, from: $0) }
             ?? DailyDuaWidgetSchedule(cycle: [], specialDateIds: [:], specialItems: [:])
         let entries = Self.entries(from: prayers, dailyDuaSchedule: dailyDuaSchedule, now: now)
-        let refreshDate = Calendar.current.date(
+        let currentPrayer = entries.first(where: { $0.date <= now })?.prayer
+        let readDiagnostic: [String: Any] = [
+            "readAtMs": Int64(now.timeIntervalSince1970 * 1_000),
+            "appGroupAvailable": defaults != nil,
+            "timelineKeyPresent": json != nil,
+            "decodedPrayerCount": prayers.count,
+            "timelineDecoded": !prayers.isEmpty,
+            "nextPrayerName": currentPrayer?.name ?? "",
+            "nextPrayerTime": currentPrayer?.timeLabel ?? ""
+        ]
+        if let diagnosticData = try? JSONSerialization.data(withJSONObject: readDiagnostic),
+           let diagnostic = String(data: diagnosticData, encoding: .utf8) {
+            defaults?.set(diagnostic, forKey: widgetReadDiagnosticKey)
+        }
+        let nextDayRefresh = Calendar.current.date(
             byAdding: .day,
-            value: 8,
+            value: 1,
             to: Calendar.current.startOfDay(for: now)
-        ) ?? now.addingTimeInterval(8 * 24 * 60 * 60)
+        ) ?? now.addingTimeInterval(24 * 60 * 60)
+        let refreshDate = currentPrayer == nil
+            ? now.addingTimeInterval(30 * 60)
+            : nextDayRefresh
         return Timeline(entries: entries, policy: .after(refreshDate))
     }
 }
