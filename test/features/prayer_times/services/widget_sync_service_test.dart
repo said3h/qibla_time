@@ -17,9 +17,12 @@ void main() {
   });
 
   test(
-      'configures App Group before timeline write, reads the same key, and reloads widget',
+      'configures App Group, verifies write/read-back, and reloads unchanged data',
       () async {
-    final values = <String, Object?>{};
+    final values = <String, Object?>{
+      WidgetSyncService.widgetReadDiagnosticKey:
+          '{"decodedPrayerCount":42,"nextPrayerName":"Fajr"}',
+    };
     final methods = <String>[];
     var appGroupConfigured = false;
 
@@ -56,17 +59,22 @@ void main() {
     final stored = await HomeWidget.getWidgetData<String>(
       WidgetSyncService.prayerTimelineKey,
     );
+    final widgetRead = await service.readWidgetExtensionDiagnostic();
 
     expect(WidgetSyncService.appGroupId, 'group.com.qiblatime.shared');
     expect(WidgetSyncService.prayerTimelineKey, 'ios_prayer_timeline_v1');
     expect(stored, timeline);
+    expect(widgetRead, contains('"decodedPrayerCount":42'));
     expect(methods, [
       'setAppGroupId',
       'getWidgetData',
       'saveWidgetData',
-      'updateWidget',
       'getWidgetData',
       'updateWidget',
+      'getWidgetData',
+      'getWidgetData',
+      'updateWidget',
+      'getWidgetData',
       'getWidgetData',
     ]);
   });
@@ -79,13 +87,19 @@ void main() {
     final widgetEntitlements = File(
       'ios/QiblaTimeWidget/QiblaTimeWidget.entitlements',
     ).readAsStringSync();
+    final project =
+        File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
 
     expect(widgetSource, contains('"group.com.qiblatime.shared"'));
     expect(widgetSource, contains('"ios_prayer_timeline_v1"'));
+    expect(widgetSource, contains('"ios_widget_read_diagnostic_v1"'));
     expect(widgetSource, contains('UserDefaults(suiteName: appGroup)'));
     expect(appEntitlements, contains(WidgetSyncService.appGroupId));
     expect(widgetEntitlements, contains(WidgetSyncService.appGroupId));
     expect(
         widgetSource, contains('StaticConfiguration(kind: "QiblaTimeWidget"'));
+    expect(widgetSource, contains('"decodedPrayerCount": prayers.count'));
+    expect(project, contains('QiblaTimeWidget.appex in Embed App Extensions'));
+    expect(project, contains('DEVELOPMENT_TEAM = 4XJTFN47FF'));
   });
 }
