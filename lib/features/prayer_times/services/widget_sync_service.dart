@@ -11,18 +11,21 @@ class WidgetSyncService {
   static const prayerTimelineKey = 'ios_prayer_timeline_v1';
   static const dailyDuaScheduleKey = 'daily_dua_schedule_v2';
   static const androidWidgetName = 'PrayerWidgetProvider';
+  Future<void>? _appGroupConfiguration;
 
   Future<void> configure() async {
-    await HomeWidget.setAppGroupId(appGroupId);
+    await _ensureAppGroupConfigured();
     await syncDailyDuaSchedule(AppLocaleController.effectiveLanguageCode());
   }
 
   Future<void> syncDailyDuaSchedule(String languageCode) async {
+    await _ensureAppGroupConfigured();
     final json = await DuaService(initialLanguageCode: languageCode)
         .loadDailyWidgetScheduleJson(languageCode: languageCode);
     final current = await HomeWidget.getWidgetData<String>(dailyDuaScheduleKey);
-    if (current == json) return;
-    await HomeWidget.saveWidgetData<String>(dailyDuaScheduleKey, json);
+    if (current != json) {
+      await HomeWidget.saveWidgetData<String>(dailyDuaScheduleKey, json);
+    }
     await HomeWidget.updateWidget(
       iOSName: iOSWidgetName,
       androidName: androidWidgetName,
@@ -33,13 +36,16 @@ class WidgetSyncService {
       !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
   Future<void> syncPrayerTimeline(String json) async {
+    await _ensureAppGroupConfigured();
     final current = await HomeWidget.getWidgetData<String>(prayerTimelineKey);
-    if (current == json) return;
-    await HomeWidget.saveWidgetData<String>(prayerTimelineKey, json);
+    if (current != json) {
+      await HomeWidget.saveWidgetData<String>(prayerTimelineKey, json);
+    }
     await HomeWidget.updateWidget(iOSName: iOSWidgetName);
   }
 
   Future<void> syncNextPrayer(PrayerSnapshot snapshot) async {
+    await _ensureAppGroupConfigured();
     await Future.wait([
       HomeWidget.saveWidgetData<String>('next_prayer_name', snapshot.name),
       HomeWidget.saveWidgetData<String>('next_prayer_time', snapshot.timeLabel),
@@ -51,6 +57,17 @@ class WidgetSyncService {
       iOSName: iOSWidgetName,
       androidName: androidWidgetName,
     );
+  }
+
+  Future<void> _ensureAppGroupConfigured() async {
+    final configuration = _appGroupConfiguration ??=
+        HomeWidget.setAppGroupId(appGroupId).then<void>((_) {});
+    try {
+      await configuration;
+    } catch (_) {
+      _appGroupConfiguration = null;
+      rethrow;
+    }
   }
 }
 
